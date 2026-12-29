@@ -13,25 +13,38 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 21
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: 15859902
+          packages: platform-tools
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-37.2" \
+                     "build-tools;37.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
       - name: Build Standalone Debug APK
-        run: ./gradlew :app:assembleStandaloneDebug
+        run: |
+          ./gradlew :app:assembleStandaloneDebug \
+            --stacktrace
 
       - name: Upload Standalone APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: OpenMiuiHome-Standalone
           path: app/build/outputs/apk/standalone/debug/*.apk
