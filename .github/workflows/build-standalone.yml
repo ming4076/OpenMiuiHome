@@ -1,0 +1,39 @@
+name: Build Standalone APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build OpenMiuiHome Standalone
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
+      - name: Build Standalone Debug APK
+        run: ./gradlew :app:assembleStandaloneDebug
+
+      - name: Upload Standalone APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: OpenMiuiHome-Standalone
+          path: app/build/outputs/apk/standalone/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
