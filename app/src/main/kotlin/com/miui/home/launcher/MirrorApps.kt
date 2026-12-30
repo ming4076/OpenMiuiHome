@@ -223,8 +223,8 @@ internal class MirrorApps(private val home: HomeApplication) {
             })
             val candidates = when {
                 mode == "elderlyMan" || mode == LAPTOP -> emptyList()
-                mode != "drawer" -> pins
-                enabled(Preference.ADD_TO_HOME) -> added
+                mode != "drawer" && mode !in Preference.appearanceLayouts -> pins
+                addsNewApps(mode) -> added
                 else -> emptyList()
             }
             for (pin in candidates) {
@@ -265,7 +265,7 @@ internal class MirrorApps(private val home: HomeApplication) {
                 state.updateLayouts { mode, layout ->
                     val ids = layout.items.filter {
                         if (it.type == ItemType.PIN_APP) it.phonePin()?.key in removed
-                        else mode == state.mode && it.id in selection
+                        else mode == state.layoutKey && it.id in selection
                     }.mapTo(mutableSetOf()) { it.id }
                     if (ids.isEmpty()) layout else layout.remove(ids, false)
                 }

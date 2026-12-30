@@ -31,7 +31,7 @@ class WallpaperMotion(private val app: HomeApplication) {
     private val state = MutableStateFlow(Frame())
     private val thread = Dispatchers.IO.limitedParallelism(1)
     private var updates: Job? = null
-    private val spring = WallpaperSpring()
+    private val spring = WallpaperSpring { app.state.value?.iosHome == true }
     private val choreographer by lazy { Choreographer.getInstance() }
     private var frameTime = 0L
     var scale by mutableFloatStateOf(1f)

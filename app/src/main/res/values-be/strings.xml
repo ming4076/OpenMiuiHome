@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Выдаліць %1$s</string>
     <string name="setting_off">Адкл</string>
+    <string name="about">Пра праграму</string>
+    <string name="appearance_style">Стыль афармлення</string>
+    <string name="ios_home_settings_title">Галоўны экран і бібліятэка праграм</string>
+    <string name="ios_newly_downloaded_apps">Нядаўна спампаваныя праграмы</string>
+    <string name="ios_add_to_home_screen">Дадаць на галоўны экран</string>
+    <string name="ios_app_library_only">Толькі бібліятэка праграм</string>
+    <string name="ios_notification_badges">Значкі апавяшчэнняў</string>
+    <string name="ios_show_in_app_library">Паказваць у бібліятэцы праграм</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Выкарыстоўваць вялікія значкі праграм</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Паказваць прапанаваныя і нядаўнія праграмы на панэлі Dock</string>
+    <string name="ios_dock_library">Паказваць бібліятэку праграм на панэлі Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Паказваць на галоўным экране</string>
+    <string name="ios_app_library">Бібліятэка праграм</string>
+    <string name="ios_app_library_suggestions">Прапановы</string>
+    <string name="ios_app_library_recently_added">Нядаўна дададзеныя</string>
+    <string name="ios_app_library_other">Іншае</string>
+    <string name="home_switch_personal_assistant">-1 экран</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Няма</string>
 </resources>

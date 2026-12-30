@@ -303,4 +303,26 @@
     <string name="folder_microsoft">مىكروسوفت</string>
     <string name="grid_dimensions">%1$d كۆپەيتىلگەن %2$d</string>
     <string name="setting_off">‏‏تاقاش</string>
+    <string name="about">ھەققىدە</string>
+    <string name="appearance_style">كۆرۈنۈش ئۇسلۇبى</string>
+    <string name="ios_home_settings_title">باش ئېكران ۋە ئەپ ئامبىرى</string>
+    <string name="ios_newly_downloaded_apps">يېڭى چۈشۈرۈلگەن ئەپلەر</string>
+    <string name="ios_add_to_home_screen">باش ئېكرانغا قوشۇش</string>
+    <string name="ios_app_library_only">پەقەت ئەپ ئامبىرىدا</string>
+    <string name="ios_notification_badges">ئۇقتۇرۇش بەلگىلىرى</string>
+    <string name="ios_show_in_app_library">ئەپ ئامبىرىدا كۆرسىتىش</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">چوڭ ئەپ سىنبەلگىسىنى ئىشلىتىش</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">تەۋسىيە قىلىنغان ۋە يېقىندا ئىشلىتىلگەن ئەپلەرنى Dock تا كۆرسىتىش</string>
+    <string name="ios_dock_library">ئەپ ئامبىرىنى Dock تا كۆرسىتىش</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">باش ئېكراندا كۆرسىتىش</string>
+    <string name="ios_app_library">ئەپ ئامبىرى</string>
+    <string name="ios_app_library_suggestions">تەكلىپلەر</string>
+    <string name="ios_app_library_recently_added">يېقىندا قوشۇلغانلار</string>
+    <string name="ios_app_library_other">باشقا</string>
+    <string name="home_switch_personal_assistant">تېز ئېكران تاللاش</string>
+    <string name="personal_assistant_google">گۇگولدا ئىزدەش</string>
+    <string name="personal_assistant_none">تېز ئېكراننى تاقاش</string>
 </resources>

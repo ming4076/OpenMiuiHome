@@ -110,6 +110,8 @@ internal fun HomeState.settingChoices(key: String): List<String> {
 @Composable
 fun settingLabel(key: String, value: String): String {
     val stringId = when (value) {
+        "miuix" -> R.string.appearance_miuix
+        "ios" -> R.string.appearance_ios
         "desktop" -> R.string.classic
         "drawer" -> R.string.drawer
         "elderlyMan" -> R.string.simple

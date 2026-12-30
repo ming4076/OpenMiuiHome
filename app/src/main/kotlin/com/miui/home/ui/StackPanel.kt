@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +37,10 @@ import com.miui.home.model.Catalog
 import com.miui.home.model.HomeState
 import com.miui.home.model.Item
 import com.miui.home.model.MAX_STACK_WIDGETS
+import com.miui.home.theme.ios.IosEditOverlayBar
+import com.miui.home.theme.ios.IosEditRemoveBadge
+import com.miui.home.theme.ios.IosStackEditor
+import com.miui.home.theme.ios.IosStackRemovalDialog
 import com.miui.home.widget.Weather
 import java.time.LocalDateTime
 import kotlin.math.abs
@@ -64,6 +69,7 @@ private enum class EdgeFade(
 }
 
 internal class StackViewport(metrics: Geometry, stack: Item, iconScale: Float, count: Int) {
+    val editor = if (metrics.ios) IosStackEditor(metrics, stack) else null
     private val unit = metrics.unit
     private val effect = when (StackLayout.forItem(stack)) {
         StackLayout.FourByFour -> EdgeFade.ExtraLarge
@@ -80,16 +86,18 @@ internal class StackViewport(metrics: Geometry, stack: Item, iconScale: Float, c
     private val first = metrics.status + 193f * margin
     private val lower = maxOf(screen / 2f, screen - maxOf(metrics.navigation.toFloat(), effect.bottom * margin))
     private val upper = minOf(screen / 2f, effect.top * margin)
-    val step = height + 20f * unit
-    val top = first + inset
-    val maximum = (first + count * step - lower).coerceAtLeast(0f)
+    val step = editor?.step ?: (height + 20f * unit)
+    val top = editor?.top ?: (first + inset)
+    val maximum = if (editor == null) (first + count * step - lower).coerceAtLeast(0f)
+        else (count - 1) * step
 
-    fun initialScroll(index: Int): Float =
-        (first + step * index + halfSlot - screen * .5f).coerceIn(0f, maximum)
+    fun initialScroll(index: Int): Float = if (editor != null) index * step
+        else (first + step * index + halfSlot - screen * .5f).coerceIn(0f, maximum)
 
     // Only the portion beyond the viewport contributes depth. The leading
     // edge stays visible while the remaining cards recede behind it.
     fun overflow(position: Float): Float {
+        if (editor != null) return 0f
         val center = first + position + halfSlot
         return (center - center.coerceIn(upper, lower)) / unit
     }
@@ -140,7 +148,7 @@ private fun StackContent(
     val front = state.stackTop(panel.id, members) ?: return
     val metrics = ui.geometry
     val density = metrics.density
-    val origin = metrics.slotBounds(stack, ui.editing)
+    val origin = metrics.mirrorIosBounds(metrics.slotBounds(stack, ui.editing))
     val bounds = metrics.slotBounds(stack, false)
     val width = (bounds.width / density).dp
     val height = (bounds.height / density).dp
@@ -148,16 +156,19 @@ private fun StackContent(
     val viewport = remember(metrics, stack, state.iconScale, members.size) {
         StackViewport(metrics, stack, state.iconScale, members.size)
     }
+    val editor = viewport.editor
     val step = viewport.step
     val maximum = viewport.maximum
-    var scroll by remember(panel) { mutableFloatStateOf(viewport.initialScroll(members.indexOf(front))) }
+    var scroll by remember(panel, if (editor != null) step else null) {
+        mutableFloatStateOf(viewport.initialScroll(members.indexOf(front)))
+    }
     LaunchedEffect(maximum) { scroll = scroll.coerceIn(0f, maximum) }
     var removing by remember(panel) { mutableStateOf<Item?>(null) }
-    DisposableEffect(panel, state.mode) {
-        val mode = state.mode
+    DisposableEffect(panel, state.layoutKey) {
+        val mode = state.layoutKey
         onDispose {
             if (panel.editing) ui.home.edit { active ->
-                if (active.mode == mode) active.copy(workspace = active.workspace.finishStackEdit(panel.id)) else active
+                if (active.layoutKey == mode) active.copy(workspace = active.workspace.finishStackEdit(panel.id)) else active
             }
         }
     }
@@ -168,7 +179,7 @@ private fun StackContent(
     }
     LaunchedEffect(panel, panel.closing) {
         val closing = panel.closing
-        panel.play(state.durationScale)
+        panel.play(state.durationScale, metrics.ios)
         if (closing && ui.stackPanel === panel) ui.stackPanel = null
     }
     var dragging by remember(panel) { mutableStateOf<Long?>(null) }
@@ -181,11 +192,10 @@ private fun StackContent(
             if (from >= 0) add(rank.coerceIn(indices), removeAt(from))
         }
     }
+    val snap = remember(editor, members.size) { editor?.snapping(members.lastIndex) { scroll } }
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = panel.frame.background }
-        .background(Color.Black.copy(.10f)))
-    Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = panel::close)
-        // A drag on empty space must cancel the outside tap even when every card fits.
-        .scrollable(scroller, Orientation.Vertical, enabled = active == null, reverseDirection = true)) {
+        .background(Color.Black.copy(if (editor != null) .1728f else .10f)))
+    val cards: @Composable BoxScope.() -> Unit = {
         for (member in members) key(member.id) {
             val index = members.indexOf(member)
             val current = member.id == front.id
@@ -220,9 +230,10 @@ private fun StackContent(
                 val edge = if (moving) 0f else viewport.overflow(location)
                 val depth = viewport.depth(edge)
                 val targetY = viewport.top + location + viewport.shift(edge)
-                val targetScale = viewport.scale(depth)
+                val targetScale = editor?.scale ?: viewport.scale(depth)
                 val targetAlpha = (1f - depth / 1300f).coerceIn(0f, 1f)
-                translationX = (origin.center.x - canvas.width / 2f) * (1f - frame.horizontal) +
+                translationX = (editor?.leftShift ?: 0f) * frame.horizontal +
+                    (origin.center.x - canvas.width / 2f) * (1f - frame.horizontal) +
                     (pickup?.x ?: 0f) * (frame.captured - frame.horizontal)
                 translationY = startY + (targetY - startY) * frame.vertical +
                     (pickup?.y ?: 0f) * (frame.captured - frame.vertical)
@@ -285,7 +296,11 @@ private fun StackContent(
                         })
                     val name = widgetTitle(member, catalog)
                     val label = stringResource(R.string.stack_remove_member, name)
-                    Box(Modifier.align(Alignment.TopEnd).offset(15.dp, (-12.5).dp).size(40.dp)
+                    if (editor != null) {
+                        IosEditRemoveBadge(Modifier.align(Alignment.TopStart).offset((-10).dp, (-10).dp), label) {
+                            removing = member
+                        }
+                    } else Box(Modifier.align(Alignment.TopEnd).offset(15.dp, (-12.5).dp).size(40.dp)
                         .semantics { contentDescription = label }
                         .clickable(interactionSource = null, indication = null) { removing = member },
                         contentAlignment = Alignment.Center) {
@@ -302,19 +317,33 @@ private fun StackContent(
             }
         }
     }
+    Box(
+        Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = panel::close)
+            .scrollable(scroller, Orientation.Vertical, enabled = active == null, reverseDirection = true,
+                flingBehavior = snap),
+        contentAlignment = if (editor != null) AbsoluteAlignment.TopLeft else Alignment.TopStart,
+    ) {
+        if (editor != null) editor.Surface(panel, members.size, { scroll }, cards)
+        else cards()
+    }
     if (panel.editing && active == null) StackActions(ui, stack, members.size, panel)
     val candidate = members.firstOrNull { it.id == removing?.id }
     val name = candidate?.let { widgetTitle(it, catalog) }.orEmpty()
+    fun remove() {
+        if (candidate != null) ui.home.layout { it.removeStackMember(panel.id, candidate.id) }
+        removing = null
+    }
+    if (editor != null) {
+        IosStackRemovalDialog(candidate != null, name, { removing = null }, ::remove)
+        return
+    }
     GlassDialog(onDismissRequest = { removing = null }, show = candidate != null,
         backdrop = LocalPanelBackdrop.current, title = stringResource(R.string.stack_remove_title, name)) {
         Text(stringResource(R.string.stack_remove_summary), Modifier.fillMaxWidth().padding(bottom = 20.dp),
             fontSize = 15.sp, textAlign = TextAlign.Center)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GlassDialogButton({ removing = null }, Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-            GlassDialogButton({
-                if (candidate != null) ui.home.layout { it.removeStackMember(panel.id, candidate.id) }
-                removing = null
-            }, Modifier.weight(1f), role = GlassDialogButtonRole.Primary) {
+            GlassDialogButton(::remove, Modifier.weight(1f), role = GlassDialogButtonRole.Primary) {
                 Text(stringResource(R.string.remove))
             }
         }
@@ -323,13 +352,19 @@ private fun StackContent(
 
 @Composable
 private fun StackActions(ui: Interactions, stack: Item, count: Int, panel: StackPanel) {
+    fun addWidget() {
+        if (!ui.activity.assistantWidgets.openStackPicker(stack)) ui.home.toast(R.string.not_available)
+    }
+    if (ui.geometry.ios) {
+        IosEditOverlayBar(ui, Modifier.graphicsLayer { alpha = panel.frame.background },
+            onAdd = if (count < MAX_STACK_WIDGETS) ::addWidget else null, onDone = panel::close)
+        return
+    }
     Row(Modifier.fillMaxWidth().systemBarsPadding().padding(horizontal = 27.dp, vertical = 8.dp)
         .graphicsLayer { alpha = (panel.frame.background * 2f).coerceIn(0f, 1f) },
         verticalAlignment = Alignment.CenterVertically) {
         if (count < MAX_STACK_WIDGETS) {
-            Glass(Modifier.size(78.dp, 34.dp).clickable {
-                if (!ui.activity.assistantWidgets.openStackPicker(stack)) ui.home.toast(R.string.not_available)
-            }, radius = 18.dp, shape = ContinuousCapsule) {
+            Glass(Modifier.size(78.dp, 34.dp).clickable(onClick = ::addWidget), radius = 18.dp, shape = ContinuousCapsule) {
                 Icon(MiuixIcons.Symbol.Add.toImageVector(), stringResource(R.string.show_widgets),
                     Modifier.align(Alignment.Center).size(24.dp), tint = LocalHomeInk.current)
             }

@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">លុប %1$s</string>
     <string name="setting_off">បិទ</string>
+    <string name="about">អំពី</string>
+    <string name="appearance_style">រចនាប័ទ្មរូបរាង</string>
+    <string name="ios_home_settings_title">អេក្រង់ដើម និងបណ្ណាល័យកម្មវិធី</string>
+    <string name="ios_newly_downloaded_apps">កម្មវិធីដែលបានទាញយកថ្មីៗ</string>
+    <string name="ios_add_to_home_screen">បន្ថែមទៅអេក្រង់ដើម</string>
+    <string name="ios_app_library_only">តែក្នុងបណ្ណាល័យកម្មវិធី</string>
+    <string name="ios_notification_badges">ស្លាកជូនដំណឹង</string>
+    <string name="ios_show_in_app_library">បង្ហាញក្នុងបណ្ណាល័យកម្មវិធី</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">ប្រើរូបតំណាងកម្មវិធីធំ</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">បង្ហាញកម្មវិធីដែលបានណែនាំ និងកម្មវិធីដែលបានប្រើថ្មីៗនៅក្នុង Dock</string>
+    <string name="ios_dock_library">បង្ហាញបណ្ណាល័យកម្មវិធីនៅក្នុង Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">បង្ហាញលើអេក្រង់ដើម</string>
+    <string name="ios_app_library">បណ្ណាល័យកម្មវិធី</string>
+    <string name="ios_app_library_suggestions">ការណែនាំ</string>
+    <string name="ios_app_library_recently_added">បានបន្ថែមថ្មីៗ</string>
+    <string name="ios_app_library_other">ផ្សេងទៀត</string>
+    <string name="home_switch_personal_assistant">​អេក្រង់​ -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">ទទេ</string>
 </resources>

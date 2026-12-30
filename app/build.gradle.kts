@@ -39,8 +39,8 @@ android {
         applicationId = "com.miui.home"
         minSdk = 35
         targetSdk = 36
-        versionCode = providers.gradleProperty("home.versionCode").orNull?.toInt() ?: 801031383
-        versionName = "8.01.03.1383-open"
+        versionCode = providers.gradleProperty("home.versionCode").orNull?.toInt() ?: 801031675
+        versionName = "8.01.03.1675-open"
     }
 
     flavorDimensions += "installation"
@@ -121,6 +121,9 @@ dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-preference-android:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-glass-android:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-icons-symbol-android:$miuix")
+    val glasmioVersion = providers.gradleProperty("glasmio.version").orElse("0.1.7").get()
+    implementation("io.github.neoruaa.glasmio:glasmio-scaffold:$glasmioVersion")
+    implementation("io.github.neoruaa.glasmio:glasmio-preference:$glasmioVersion")
     implementation("io.github.kyant0:shapes:1.2.1")
     implementation("io.github.kyant0:capsule:2.1.4")
     implementation("com.airbnb.android:lottie-compose:6.7.1")

@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Olib tashlash: %1$s</string>
     <string name="setting_off">O‘chiq</string>
+    <string name="about">Ilova haqida</string>
+    <string name="appearance_style">Koʻrinish uslubi</string>
+    <string name="ios_home_settings_title">Bosh ekran va ilovalar kutubxonasi</string>
+    <string name="ios_newly_downloaded_apps">Yangi yuklab olingan ilovalar</string>
+    <string name="ios_add_to_home_screen">Bosh ekranga qoʻshish</string>
+    <string name="ios_app_library_only">Faqat ilovalar kutubxonasida</string>
+    <string name="ios_notification_badges">Bildirishnoma nishonlari</string>
+    <string name="ios_show_in_app_library">Ilovalar kutubxonasida koʻrsatish</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Katta ilova belgilaridan foydalanish</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Tavsiya etilgan va yaqinda ishlatilgan ilovalarni Dock panelida koʻrsatish</string>
+    <string name="ios_dock_library">Ilovalar kutubxonasini Dock panelida koʻrsatish</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Bosh ekranda koʻrsatish</string>
+    <string name="ios_app_library">Ilovalar kutubxonasi</string>
+    <string name="ios_app_library_suggestions">Tavsiyalar</string>
+    <string name="ios_app_library_recently_added">Yaqinda qoʻshilganlar</string>
+    <string name="ios_app_library_other">Boshqa</string>
+    <string name="home_switch_personal_assistant">-1 ekran</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Yo‘q</string>
 </resources>

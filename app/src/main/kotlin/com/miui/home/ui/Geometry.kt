@@ -14,8 +14,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.miui.home.home
 import com.miui.home.launcher.RelayTask
@@ -25,12 +27,15 @@ import com.miui.home.model.isLauncherTablet
 import com.miui.home.model.tabletGrid
 import com.miui.home.recents.RecentTask
 import com.miui.home.recents.SplitStage
+import com.miui.home.recents.screenCorners
 import com.miui.home.model.Cell
 import com.miui.home.model.HOTSEAT
 import com.miui.home.model.HomeState
 import com.miui.home.model.Grid
 import com.miui.home.model.Item
 import com.miui.home.model.Preference
+import com.miui.home.theme.ios.IosDesktopMetrics
+import com.miui.home.theme.ios.iosPadMetrics
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
@@ -93,10 +98,15 @@ class Geometry internal constructor(
     private val smallTablet: Boolean = false,
     internal val split: SplitStage? = null,
     private val fullIcon: Float? = padIcon,
+    private val navButtons: Boolean = false,
+    private val displayRadius: Float = 44f * unit,
+    pinned: Int = state.workspace.items.count { it.inDock },
+    private val rtl: Boolean = false,
 ) {
     val grid = state.workspace.grid
     val laptop = state.laptop && !secondary
     internal val tablet = !secondary && !state.simple && (laptop || padIcon != null)
+    val ios = !secondary && state.iosHome
     private val half = split != null && size.width > size.height
     private val usableWidth = if (half) requireNotNull(split).bounds.width() else size.width
     private val centerX = split?.bounds?.exactCenterX() ?: size.width * .5f
@@ -104,8 +114,23 @@ class Geometry internal constructor(
     internal val workspaceY = if (split == null) 0f else split.bounds.exactCenterY() - size.height * .5f
     internal val workspaceScale = if (half || split == null) 1f else
         min(split.bounds.width().toFloat() / size.width, split.bounds.height().toFloat() / size.height)
-    val assistantIcon = tablet && state.enabled(Preference.DOCK_ASSISTANT)
-    val searchIcon = tablet && !laptop && state.enabled(Preference.DOCK_SEARCH)
+    val assistantIcon = tablet && !ios && state.enabled(Preference.DOCK_ASSISTANT)
+    val searchIcon = tablet && !ios && !laptop && state.enabled(Preference.DOCK_SEARCH)
+    val libraryIcon = tablet && ios && state.enabled(Preference.IOS_DOCK_LIBRARY)
+    private val dockActions = (if (assistantIcon) 1 else 0) + (if (searchIcon || laptop) 1 else 0)
+    val dockStartIndex = -dockActions - if (mirror?.seat == 0) 1 else 0
+    val divider get() = recentDock.isNotEmpty() || relayItems.isNotEmpty()
+    internal val iosMetrics: IosDesktopMetrics? = if (ios) {
+        val inset = if (navButtons) navigation else 0
+        if (tablet) {
+            iosPadMetrics(
+                usableWidth.toFloat(), (size.height - inset).toFloat(), unit, status, grid,
+                state.enabled(Preference.IOS_LARGE_ICONS), if (half) centerX else size.width / 2f,
+                ((split?.bounds?.bottom ?: size.height) - inset).toFloat(),
+                pinned, dockStartIndex, dockEndIndex(0) + 1, divider,
+            )
+        } else IosDesktopMetrics.compute(size, unit, status, inset, grid.columns, grid.rows, displayRadius)
+    } else null
     private val widgetScale = (if (smallTablet) .9f else .8f) * when {
         state.iconScale > .66f -> 1.04f
         state.iconScale < .63f -> .97f
@@ -113,10 +138,10 @@ class Geometry internal constructor(
     }
     private val padSize = (padIcon ?: 60f * density).coerceAtMost(size.width.toFloat() / grid.columns * .85f)
     private val padHeader = if (laptop) 65f * unit else 0f
-    private val labelMode = state.get(Preference.NO_WORD)
+    private val labelMode = if (ios) "off" else state.get(Preference.NO_WORD)
     val showMemoryLabel get() = labelMode != "all"
     val simple = state.simple
-    val search = if (simple || tablet) "0" else state.get(Preference.SEARCH)
+    val search = if (simple || tablet || ios) "0" else state.get(Preference.SEARCH)
     val fullSearch = search == "1" || search == "4" && internationalBuild
     val capsule = search == "2" || search == "3"
     private val bar = if (fullSearch) 62 * unit else 0f
@@ -134,7 +159,7 @@ class Geometry internal constructor(
         val occupied = status + marginBottom + padHeader + 1.85f * iconSize
         return min((width - occupied) / layout.columns, (size.height - occupied) / layout.rows).coerceAtLeast(1f)
     }
-    val cellWidth = if (secondary) min(96f * density, (size.width - side) / drawerColumns)
+    val cellWidth = iosMetrics?.cellWidth ?: if (secondary) min(96f * density, (size.width - side) / drawerColumns)
         else if (tablet) tabletCell(usableWidth, grid, padSize)
         else floor(min((size.width - side) / grid.columns, usable / (grid.rows + 1))).coerceAtLeast(1f)
     internal val widgetDensityScale = if (tablet) tabletWidgetScale(min(size.width, size.height) / unit) else 1f
@@ -142,33 +167,34 @@ class Geometry internal constructor(
         val full = tabletCell(size.width, tabletGrid(true), fullIcon)
         (cellWidth / full).coerceAtMost(1f)
     } else 1f
-    val left = (size.width - cellWidth * grid.columns) / 2f + if (half) workspaceX else 0f
+    val left = iosMetrics?.gridLeft ?: ((size.width - cellWidth * grid.columns) / 2f + if (half) workspaceX else 0f)
     private val extra = (usable - cellWidth * (grid.rows + 1)).coerceAtLeast(0f)
-    val rowHeight = when {
+    val rowHeight = iosMetrics?.rowHeight ?: when {
         tablet || simple || grid.columns == 5 -> cellWidth
         extra > cellWidth * .086f * (grid.rows + 1) -> floor(cellWidth * 1.086f)
         else -> cellWidth + (extra * .20f / (grid.rows + 1)).roundToInt()
     }
     private val remaining = (usable - rowHeight * (grid.rows + 1)).coerceAtLeast(0f)
-    val dockHeight = if (tablet) 1.35f * padSize else rowHeight
+    val dockHeight = iosMetrics?.dockRect?.height ?: if (tablet) 1.35f * padSize else rowHeight
     private val padSpace = (usable - rowHeight * grid.rows - dockHeight).coerceAtLeast(0f)
-    val top = status + when {
+    val top = iosMetrics?.gridTop ?: (status + when {
         tablet -> padSpace * .6f
         simple -> (remaining / 2).roundToInt().toFloat()
         else -> (remaining.roundToInt() / 2).toFloat()
-    }
+    })
     private val dockScale = when {
         split == null -> 1f
         half -> .89f
         else -> .86f
     }
-    val dockY = (split?.bounds?.bottom ?: size.height) - (if (laptop) 0f else marginBottom) - dockHeight * dockScale / 2 - bar
+    val dockY = iosMetrics?.dockCenterY
+        ?: ((split?.bounds?.bottom ?: size.height) - (if (laptop) 0f else marginBottom) - dockHeight * dockScale / 2 - bar)
     internal val dockCenterX = if (split == null || half || split.stacked) centerX else {
         val appWidth = (size.width - split.bounds.width() - 8f * unit).coerceAtLeast(0f)
         val limit = size.width * (1f - dockScale) / 2f
         size.width / 2f + min(appWidth / 2f, limit) * if (split.position == 0) -1f else 1f
     }
-    val indicatorY = if (tablet) size.height - marginBottom - dockHeight - indicator / 2 - padSpace * .08f
+    val indicatorY = iosMetrics?.indicatorCenterY ?: if (tablet) size.height - marginBottom - dockHeight - indicator / 2 - padSpace * .08f
         else dockY - rowHeight / 2 - (indicator + remaining / 2) / 2
     val searchY = if (fullSearch) size.height - marginBottom - bar / 2 else indicatorY
     val searchBounds: Rect
@@ -176,13 +202,13 @@ class Geometry internal constructor(
             val margin = minOf(size.width * .16f, 30f * unit)
             return Rect(margin, searchY - 19f * unit, size.width - margin, searchY + 19f * unit)
         }
-    private val rawIcon = cellWidth * if (simple) .52f else state.iconScale
-    val icon = floor(if (tablet) min(padSize, cellWidth * .76f) else rawIcon).coerceAtLeast(1f)
+    private val rawIcon = iosMetrics?.iconSize ?: (cellWidth * if (simple) .52f else state.iconScale)
+    val icon = iosMetrics?.iconSize ?: floor(if (tablet) min(padSize, cellWidth * .76f) else rawIcon).coerceAtLeast(1f)
     internal val tabletFolderCell = 2f * padSize
-    val text = if (simple) min(cellWidth * .18f, 20f * unit)
+    val text = iosMetrics?.labelSizePx ?: if (simple) min(cellWidth * .18f, 20f * unit)
         else min(cellWidth * .135f, (if (tablet) 14f else 12f) * unit)
     val labelHeight = text * 1.33f
-    val labelGap = unit * 3f
+    val labelGap = iosMetrics?.labelGapPx ?: (unit * 3f)
     val caption = labelHeight + labelGap
     val editScale = .90f
     // Keep the first row clear of the preview toolbar. A grid with more
@@ -237,6 +263,27 @@ class Geometry internal constructor(
         return IntSize((width * ratio).roundToInt().coerceAtLeast(1), (height * ratio).roundToInt().coerceAtLeast(1))
     }
 
+    // FolderIconGetxController.folderBadgeBubbleScale sizes badges inside big
+    // folders relative to one eighth of a standard reference folder's short side
+    // (1x1 widget slot on tablets, 2x2 large folder on phones and foldables).
+    internal val folderBadgeBubbleScale: Float by lazy {
+        if (ios) return@lazy 1f
+        val reference = if (tablet) {
+            desktopBounds(
+                Item(0L, "", type = com.miui.home.model.ItemType.WIDGET, spanX = 1, spanY = 1),
+                label = false,
+            )
+        } else {
+            desktopBounds(
+                Item(0L, "", type = com.miui.home.model.ItemType.LARGE_FOLDER, spanX = 2, spanY = 2),
+                label = false,
+            )
+        }
+        val shortSide = min(reference.width, reference.height)
+        val base = 20f * unit
+        if (shortSide <= 0f || base <= 0f) 1f else (shortSide / 8f) / base
+    }
+
     fun centerX(column: Int): Float = left + cellWidth * (column + .5f)
 
     fun showLabel(item: Item) = !(tablet && (item.isWidget || item.expandedFolder)) &&
@@ -250,15 +297,21 @@ class Geometry internal constructor(
         return Rect(x, y, x + item.spanX * cellWidth, y + item.spanY * rowHeight)
     }
 
+    /** Workspace offsets are start-relative. Window and flight rectangles use screen coordinates. */
+    internal fun mirrorIosBounds(rect: Rect): Rect = if (ios && rtl) {
+        Rect(size.width - rect.right, rect.top, size.width - rect.left, rect.bottom)
+    } else rect
+
     fun slotBounds(item: Item, editing: Boolean): Rect {
         val rect = desktopBounds(item, showLabel(item))
-        if (!editing) return rect
+        if (!editing || ios) return rect
         val center = Offset(size.width / 2f, size.height / 2f)
         fun transform(point: Offset) = (point - center) * editScale + center + Offset(0f, editShift)
         return Rect(transform(rect.topLeft), transform(rect.bottomRight))
     }
 
     fun desktopBounds(item: Item, label: Boolean): Rect {
+        iosMetrics?.let { return it.desktopBounds(item) }
         if (tablet) {
             val cell = cellBounds(item)
             if (item.isWidget || item.expandedFolder || item.spanX > 1 || item.spanY > 1) {
@@ -317,17 +370,16 @@ class Geometry internal constructor(
         return Rect(cx - width / 2, y, cx + width / 2, y + height)
     }
 
-    private val dockActions = (if (assistantIcon) 1 else 0) + (if (searchIcon || laptop) 1 else 0)
-    val dockStartIndex = -dockActions - if (mirror?.seat == 0) 1 else 0
-    val divider get() = recentDock.isNotEmpty() || relayItems.isNotEmpty()
     val lastFunctionIndex get() = if (mirror?.seat == 0) -2 else -1
 
     fun dockEndIndex(count: Int) = count + recentDock.size + relayItems.size +
-        (if (mirror != null && mirror.seat != 0) 1 else 0) + (if (laptop) 2 else 0) - 1
+        (if (mirror != null && mirror.seat != 0) 1 else 0) + (if (laptop) 2 else 0) +
+        (if (libraryIcon) 1 else 0) - 1
 
     private fun dockSlots(count: Int) = (dockEndIndex(count) - dockStartIndex + 1).coerceAtLeast(1)
 
     internal fun dockIcon(count: Int): Float {
+        iosMetrics?.let { return it.dockIconSize(count) }
         if (tablet) {
             val base = icon * if (laptop) .68f else dockScale
             val width = (usableWidth - 40f * unit).coerceAtLeast(1f)
@@ -341,6 +393,7 @@ class Geometry internal constructor(
     }
 
     fun dockX(index: Int, count: Int): Float {
+        iosMetrics?.let { return it.dockIconX(index, count) }
         val slots = dockSlots(count)
         val width = if (tablet) dockIcon(count) * 1.175f else min(cellWidth, (size.width - side) / slots)
         val spacing = if (tablet && divider) (dockIcon(count) * .175f + unit) / 2f else 0f
@@ -349,7 +402,7 @@ class Geometry internal constructor(
     }
 
     private fun localPoint(point: Offset, editing: Boolean): Offset {
-        if (!editing) return point
+        if (!editing || ios) return point
         val center = Offset(size.width / 2f, size.height / 2f)
         return (point - center - Offset(0f, editShift)) / editScale + center
     }
@@ -363,7 +416,7 @@ class Geometry internal constructor(
     }
 
     fun target(point: Offset, page: Long, dockCount: Int, editing: Boolean): Cell? {
-        if (!editing && point.y >= dockY - dockHeight / 2) {
+        if ((!editing || ios) && point.y >= dockY - dockHeight / 2) {
             val count = (dockCount + 1).coerceAtMost(grid.dockCapacity)
             val index = (0 until count).minBy { kotlin.math.abs(point.x - dockX(it, count)) }
             return Cell(0, index, 0, HOTSEAT)
@@ -423,13 +476,24 @@ internal fun rememberGeometry(
     val context = LocalContext.current
     val actions by context.home.navigationActions.options.collectAsStateWithLifecycle()
     val lineHidden = !secondary && actions.hidden
+    val navButtons = !secondary && actions.buttons
     val tablet = remember(context) { context.isLauncherTablet() }
-    return remember(size, density, unit, status, navigation, lineHidden, state.workspace.grid, state.preferences,
-        secondary, relays, mirror, tablet, recentDock, split) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val pinned = if (tablet && state.iosHome) {
+        val catalog by context.home.catalog.collectAsStateWithLifecycle()
+        rememberVisibleChildren(state, catalog, HOTSEAT).size
+    } else 0
+    return remember(size, density, unit, status, navigation, lineHidden, navButtons, pinned, state.workspace.grid, state.preferences,
+        secondary, relays, mirror, tablet, recentDock, split, rtl) {
         val half = split != null && size.width > size.height
         val pad = if (tablet) TabletDisplay(context.resources.displayMetrics, context.display.mode) else null
-        Geometry(size, density.density, status, navigation, state, secondary, unit, lineHidden,
+        val radius = if (state.iosHome && !tablet && !secondary) {
+            val corners = context.home.screenCorners()
+            max(corners.bottomLeft, corners.bottomRight)
+        } else 0f
+        val points = if (tablet && state.iosHome) density.density else unit
+        Geometry(size, density.density, status, navigation, state, secondary, points, lineHidden,
             relays, mirror, pad?.icon(state.iconScale, half), recentDock, pad?.small == true, split,
-            pad?.icon(state.iconScale))
+            pad?.icon(state.iconScale), navButtons, radius, pinned, rtl)
     }
 }

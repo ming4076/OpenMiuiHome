@@ -37,6 +37,7 @@ import com.kyant.capsule.ContinuousCapsule
 import com.miui.home.R
 import com.miui.home.model.Item
 import com.miui.home.model.parsedIntent
+import com.miui.home.theme.ios.rememberIosSheetGlass
 import com.miui.home.widget.ThemeOption
 import com.miui.home.widget.ThemeWidget
 import com.miui.home.widget.SystemMamlWidget
@@ -124,6 +125,9 @@ internal fun ThemeWidgetEditor(
     val scale = maxOf(ui.geometry.density, rect.height / 260f)
     var shown by remember(item.id) { mutableStateOf(true) }
     val height = (ui.geometry.size.height / ui.geometry.density).dp
+    // The sheet hosts its content above the workspace. Capture the glass locals here,
+    // before the preview's loading placeholder or MAML background can request them.
+    val iosGlass = if (ui.geometry.ios) rememberIosSheetGlass() else null
     GlassBottomSheet(
         show = shown,
         title = stringResource(R.string.edit_widget),
@@ -165,8 +169,15 @@ internal fun ThemeWidgetEditor(
                         }
                     }
                 } else key(previewRevision) {
-                    SystemMamlWidget(ui, item, preview, values) { surface, loading ->
-                        ThemeWidget(ui, item, now, weather, surface, values, loading)
+                    val widget: @Composable () -> Unit = {
+                        SystemMamlWidget(ui, item, preview, values) { surface, loading ->
+                            ThemeWidget(ui, item, now, weather, surface, values, loading)
+                        }
+                    }
+                    if (iosGlass != null) {
+                        iosGlass.Provide(widget)
+                    } else {
+                        widget()
                     }
                 }
                 val actions = fields.filter {

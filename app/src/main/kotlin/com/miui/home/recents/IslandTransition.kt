@@ -197,7 +197,7 @@ internal class IslandTransition(
         app.wallpaperMotion.animateTo(WallpaperMotion.APP)
         val to = WindowPose.frame(RectF(screen), app.screenCorners(), 1f)
         val source = WindowSample(from, 0f, request.velocity)
-        val spring = TransitionMotion(true, .5f)
+        val spring = TransitionMotion(true, .5f, ios = app.state.value?.iosHome == true)
         val durationScale = app.state.value?.durationScale ?: 1f
         val animator = ValueAnimator.ofFloat(0f, spring.duration)
         opening = animator

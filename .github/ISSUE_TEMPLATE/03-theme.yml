@@ -7,7 +7,7 @@ body:
     id: theme
     attributes:
       label: 主题名称与设计参考
-      placeholder: 例如使用 Glasmio 实现的 iOS 风格主题
+      placeholder: 例如 Material You 风格主题，或针对现有 iOS 外观（Glasmio）的细节调整
     validations:
       required: true
   - type: dropdown

@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s کو ہٹائیں</string>
     <string name="setting_off">آف</string>
+    <string name="about">تعارف</string>
+    <string name="appearance_style">ظاہری انداز</string>
+    <string name="ios_home_settings_title">ہوم اسکرین اور ایپ لائبریری</string>
+    <string name="ios_newly_downloaded_apps">نئے ڈاؤنلوڈ کیے گئے ایپ</string>
+    <string name="ios_add_to_home_screen">ہوم اسکرین میں شامل کریں</string>
+    <string name="ios_app_library_only">صرف ایپ لائبریری</string>
+    <string name="ios_notification_badges">نوٹیفیکشن بیج</string>
+    <string name="ios_show_in_app_library">ایپ لائبریری میں دکھائیں</string>
+    <string name="ios_home_section">ہوم اسکرین</string>
+    <string name="ios_large_app_icons">ایپ کے بڑے آئیکن استعمال کریں</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">‏Dock میں تجویز کردہ اور حالیہ ایپ دکھائیں</string>
+    <string name="ios_dock_library">‏Dock میں ایپ لائبریری دکھائیں</string>
+    <string name="ios_search_section">تلاش کریں</string>
+    <string name="ios_show_on_home_screen">ہوم اسکرین پر دکھائیں</string>
+    <string name="ios_app_library">ایپ لائبریری</string>
+    <string name="ios_app_library_suggestions">تجاویز</string>
+    <string name="ios_app_library_recently_added">حالیہ شامل کردہ</string>
+    <string name="ios_app_library_other">دیگر</string>
+    <string name="home_switch_personal_assistant">-1 اسکرین</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">کوئی بھی نہیں</string>
 </resources>

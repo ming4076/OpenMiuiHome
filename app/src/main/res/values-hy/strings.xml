@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Հեռացնել (%1$s)</string>
     <string name="setting_off">Անջատված է</string>
+    <string name="about">Հավելվածի մասին</string>
+    <string name="appearance_style">Տեսքի ոճ</string>
+    <string name="ios_home_settings_title">Գլխավոր էկրան և հավելվածների գրադարան</string>
+    <string name="ios_newly_downloaded_apps">Նոր ներբեռնված հավելվածներ</string>
+    <string name="ios_add_to_home_screen">Ավելացնել գլխավոր էկրանին</string>
+    <string name="ios_app_library_only">Միայն հավելվածների գրադարանում</string>
+    <string name="ios_notification_badges">Ծանուցումների նշաններ</string>
+    <string name="ios_show_in_app_library">Ցուցադրել հավելվածների գրադարանում</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Օգտագործել հավելվածների մեծ պատկերակներ</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Ցուցադրել առաջարկվող և վերջերս օգտագործված հավելվածները Dock-ում</string>
+    <string name="ios_dock_library">Ցուցադրել հավելվածների գրադարանը Dock-ում</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Ցուցադրել գլխավոր էկրանին</string>
+    <string name="ios_app_library">Հավելվածների գրադարան</string>
+    <string name="ios_app_library_suggestions">Առաջարկներ</string>
+    <string name="ios_app_library_recently_added">Վերջերս ավելացված</string>
+    <string name="ios_app_library_other">Այլ</string>
+    <string name="home_switch_personal_assistant">-1 էկրան</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Ոչ մեկը</string>
 </resources>

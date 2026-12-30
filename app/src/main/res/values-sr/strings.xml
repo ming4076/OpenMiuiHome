@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Уклоните %1$s</string>
     <string name="setting_off">Иск</string>
+    <string name="about">О апликацији</string>
+    <string name="appearance_style">Стил изгледа</string>
+    <string name="ios_home_settings_title">Почетни екран и библиотека апликација</string>
+    <string name="ios_newly_downloaded_apps">Недавно преузете апликације</string>
+    <string name="ios_add_to_home_screen">Додај на почетни екран</string>
+    <string name="ios_app_library_only">Само у библиотеци апликација</string>
+    <string name="ios_notification_badges">Значке обавештења</string>
+    <string name="ios_show_in_app_library">Прикажи у библиотеци апликација</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Користи велике иконе апликација</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Прикажи предложене и недавно коришћене апликације на траци Dock</string>
+    <string name="ios_dock_library">Прикажи библиотеку апликација на траци Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Прикажи на почетном екрану</string>
+    <string name="ios_app_library">Библиотека апликација</string>
+    <string name="ios_app_library_suggestions">Предлози</string>
+    <string name="ios_app_library_recently_added">Недавно додато</string>
+    <string name="ios_app_library_other">Остало</string>
+    <string name="home_switch_personal_assistant">-1 екран</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Ништа</string>
 </resources>

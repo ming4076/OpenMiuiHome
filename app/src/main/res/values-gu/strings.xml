@@ -297,4 +297,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s કાઢી નાખો</string>
     <string name="setting_off">બંધ છે</string>
+    <string name="about">વિશે</string>
+    <string name="appearance_style">દેખાવની શૈલી</string>
+    <string name="ios_home_settings_title">હોમ સ્ક્રીન અને ઍપ લાઇબ્રેરી</string>
+    <string name="ios_newly_downloaded_apps">નવી ડાઉનલોડ કરેલ ઍપ્સ</string>
+    <string name="ios_add_to_home_screen">હોમ સ્ક્રીનમાં ઉમેરો</string>
+    <string name="ios_app_library_only">માત્ર ઍપ લાઇબ્રેરી</string>
+    <string name="ios_notification_badges">સૂચના બૅજ</string>
+    <string name="ios_show_in_app_library">ઍપ લાઇબ્રેરીમાં બતાવો</string>
+    <string name="ios_home_section">હોમ સ્ક્રીન</string>
+    <string name="ios_large_app_icons">મોટા ઍપ આઇકનનો ઉપયોગ કરો</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Dockમાં સૂચવેલ તાજેતરની ઍપ બતાવો</string>
+    <string name="ios_dock_library">Dockમાં ઍપ લાઇબ્રેરી બતાવો</string>
+    <string name="ios_search_section">સર્ચ કરો</string>
+    <string name="ios_show_on_home_screen">હોમ સ્ક્રીન પર બતાવો</string>
+    <string name="ios_app_library">ઍપ લાઇબ્રેરી</string>
+    <string name="ios_app_library_suggestions">સૂચનો</string>
+    <string name="ios_app_library_recently_added">તાજેતરમાં ઉમેરાયા</string>
+    <string name="ios_app_library_other">બીજાં</string>
+    <string name="home_switch_personal_assistant">-1 સ્ક્રીન</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">કોઇ નહીં</string>
 </resources>

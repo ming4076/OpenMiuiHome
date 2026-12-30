@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Pašalinti %1$s</string>
     <string name="setting_off">Išjungta</string>
+    <string name="about">Apie</string>
+    <string name="appearance_style">Išvaizdos stilius</string>
+    <string name="ios_home_settings_title">Pradžios ekranas ir programų biblioteka</string>
+    <string name="ios_newly_downloaded_apps">Naujai atsisiųstos programos</string>
+    <string name="ios_add_to_home_screen">Įtraukti į pradžios ekraną</string>
+    <string name="ios_app_library_only">Rodyti tik programų bibliotekoje</string>
+    <string name="ios_notification_badges">Pranešimų ženkleliai</string>
+    <string name="ios_show_in_app_library">Rodyti programų bibliotekoje</string>
+    <string name="ios_home_section">Pradžios ekranas</string>
+    <string name="ios_large_app_icons">Didelės programų piktogramos</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Rodyti siūlomas ir neseniai naudotas programas „Dock“ juostoje</string>
+    <string name="ios_dock_library">Rodyti programų biblioteką „Dock“ juostoje</string>
+    <string name="ios_search_section">Paieška</string>
+    <string name="ios_show_on_home_screen">Rodyti pradžios ekrane</string>
+    <string name="ios_app_library">Programų biblioteka</string>
+    <string name="ios_app_library_suggestions">Pasiūlymai</string>
+    <string name="ios_app_library_recently_added">Neseniai įtraukta</string>
+    <string name="ios_app_library_other">Kita</string>
+    <string name="home_switch_personal_assistant">-1 ekranas</string>
+    <string name="personal_assistant_google">„Google Discover“</string>
+    <string name="personal_assistant_none">Nenustatyta</string>
 </resources>

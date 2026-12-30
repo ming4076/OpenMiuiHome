@@ -54,6 +54,7 @@ import com.miui.home.model.HOTSEAT
 import com.miui.home.model.HomeState
 import com.miui.home.model.Item
 import com.miui.home.model.LAPTOP_APPS
+import com.miui.home.model.Preference
 import com.miui.home.model.Workspace
 import com.miui.home.recents.SpringMotion
 import com.miui.home.recents.RecentTask
@@ -73,6 +74,7 @@ import top.yukonga.miuix.kmp.symbol.Symbol
 
 @Composable
 internal fun recentDockTasks(ui: Interactions, state: HomeState, catalog: Catalog): List<RecentTask> {
+    if (state.iosHome && !state.enabled(Preference.IOS_DOCK_RECENTS)) return emptyList()
     val repository = remember(ui) { TaskRepository(ui.activity) }
     DisposableEffect(repository) { onDispose { repository.release() } }
     val overview by ui.home.overview.collectAsStateWithLifecycle()
@@ -102,9 +104,11 @@ internal fun DesktopDock(ui: Interactions, metrics: Geometry, count: Int) {
     val home = ui.home
     val overview = home.overviewMotion
     val side = metrics.dockIcon(count)
-    val plate = metrics.dockPlate(count)
-    val radius = (plate.height * .31f / metrics.density).dp
-    WorkspaceGlass(Modifier.at(plate, metrics), radius, RoundedRectangle(radius)) {}
+    if (!metrics.ios) {
+        val plate = metrics.dockPlate(count)
+        val radius = (plate.height * .31f / metrics.density).dp
+        WorkspaceGlass(Modifier.at(plate, metrics), radius, RoundedRectangle(radius)) {}
+    }
     val action = metrics.lastFunctionIndex
     val last = metrics.dockEndIndex(count)
     val ink = LocalHomeInk.current

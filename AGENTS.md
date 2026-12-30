@@ -38,16 +38,16 @@ HyperOS 原版是默认实现，也是更新与回归测试的基准。原版功
 - 句子使用带位置编号的格式参数，复数用 `plurals`。禁止拼接译文或在代码中按语言分支写文案。日期、时间、数字和单位采用当前语言环境的格式化 API。
 - 持久化稳定标识，显示时解析资源。保留用户输入的名称。协议字段、包名、日志和调试标签与界面文案分开处理。具体翻译和评审要求见 [CONTRIBUTING.md](CONTRIBUTING.md#国际化i18n)。
 
-## 示例：未来的 Glasmio 主题
+## 接入范例：iOS 外观（Glasmio）
 
-这是接入设计示例。新增扩展时按实际需求逐步提取边界。
+`theme/ios/` 下已落地的 iOS 外观（基于 Glasmio）是第三方主题和功能在不影响 HyperOS 主架构的前提下接入的标准范例。新增其他主题或扩展时，应参照同一边界拆分职责（完整实现说明见 [docs/ios-theme.md](docs/ios-theme.md)）：
 
-| 需求 | 主题负责 | 宿主继续负责 |
+| 领域 | 主题包负责（`theme/ios/`） | 宿主继续负责 |
 | --- | --- | --- |
-| iOS 设置页 | 在主题包内使用 `GlasmioTheme`、`GlasmioScaffold` 和偏好组件 | 设置项可见性、当前值、校验、写入与跳转动作 |
-| iOS 网格 | 计算格距、Dock、图标尺寸和组件区域 | 项目 ID、放置约束、页面顺序、文件夹成员与绑定 |
-| 玻璃材质 | 主题自己的采样、着色器、形状和降级效果 | 提供壁纸及场景来源，管理窗口和前后台状态 |
-| SpringBoard 风格动画 | 依据源实现计算应用与最近任务的运动，提供连续的逐帧结果 | 接管系统手势，协调并行动画、取消、任务和真实窗口 |
+| 外观与布局隔离 | 提供 `IosGeometry`、`IosPadGeometry` 网格、Dock 与图标尺寸；通过独立的 `ios:*` 布局投影适配手机及平板横竖屏 | `HomeApplication.layout` 统一执行放置约束、项目 ID、文件夹成员、小组件绑定与持久化；`primaryLayout` 继续服务 Provider、系统偏好与备份，切换外观不破坏原版布局 |
+| 设置页与控件 | `IosSettings` 在主题包内使用 `GlasmioTheme`、`GlasmioScaffold` 和偏好组件独立呈现 | `HomeSettingsActivity` 与 `SystemPreferences` 掌管设置项可见性、当前值、校验、写入与跳转动作 |
+| 桌面、资源库与材质 | `IosBackdrop`、`IosFolder`、`IosAppLibrary`、`IosSpotlight` 与 `IosWidgetStack` 负责背景采样、液态玻璃折射、连续圆角与独有交互 | 提供壁纸与场景来源、应用目录、拖放编排，管理窗口和前后台生命周期 |
+| 窗口与最近任务动画 | `IosUnlockProjection`、`IosGenieModel` / `IosGenieTransition`、`IosDeckScroll` 与 `IosLibraryMotion` 计算连续的逐帧运动参数 | 接管系统手势与权限，协调并行动画、打断、取消、任务切换和真实窗口提交 |
 
 评审时先运行原版，再启用扩展，切回并冷启动。重点检查原版设置读写、跨页拖放、文件夹归位、小组件内容、快速开关应用与最近任务。对高频改动比较同一真机、同一轨迹的帧时间和资源占用。发现原版回归时先处理回归。
 

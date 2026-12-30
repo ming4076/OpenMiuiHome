@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Poista %1$s</string>
     <string name="setting_off">Pois</string>
+    <string name="about">Tietoja</string>
+    <string name="appearance_style">Ulkoasu</string>
+    <string name="ios_home_settings_title">Koti-valikko ja appikirjasto</string>
+    <string name="ios_newly_downloaded_apps">Äskettäin ladatut apit</string>
+    <string name="ios_add_to_home_screen">Lisää Koti-valikkoon</string>
+    <string name="ios_app_library_only">Vain appikirjasto</string>
+    <string name="ios_notification_badges">Ilmoitusmerkit</string>
+    <string name="ios_show_in_app_library">Näytä appikirjastossa</string>
+    <string name="ios_home_section">Koti-valikko</string>
+    <string name="ios_large_app_icons">Käytä isoja appikuvakkeita</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Näytä ehdotetut ja äskeiset apit Dockissa</string>
+    <string name="ios_dock_library">Näytä appikirjasto Dockissa</string>
+    <string name="ios_search_section">Haku</string>
+    <string name="ios_show_on_home_screen">Näytä Koti-valikossa</string>
+    <string name="ios_app_library">Appikirjasto</string>
+    <string name="ios_app_library_suggestions">Ehdotukset</string>
+    <string name="ios_app_library_recently_added">Äskettäin lisätty</string>
+    <string name="ios_app_library_other">Muu</string>
+    <string name="home_switch_personal_assistant">-1 näyttö</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Ei mitään</string>
 </resources>

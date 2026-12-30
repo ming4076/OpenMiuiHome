@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">(%1$s)ని తీసివేస్తుంది</string>
     <string name="setting_off">ఆఫ్</string>
+    <string name="about">గురించి</string>
+    <string name="appearance_style">రూప శైలి</string>
+    <string name="ios_home_settings_title">హోమ్ స్క్రీన్ &amp; యాప్ లైబ్రరీ</string>
+    <string name="ios_newly_downloaded_apps">కొత్తగా డౌన్‌లోడ్ చేయబడిన యాప్‌లు</string>
+    <string name="ios_add_to_home_screen">హోమ్ స్క్రీన్‌కు జోడించండి</string>
+    <string name="ios_app_library_only">యాప్ లైబ్రరీ మాత్రమే</string>
+    <string name="ios_notification_badges">నోటిఫికేషన్ బ్యాడ్జ్‌లు</string>
+    <string name="ios_show_in_app_library">యాప్ లైబ్రరీలో చూపండి</string>
+    <string name="ios_home_section">హోమ్ స్క్రీన్</string>
+    <string name="ios_large_app_icons">పెద్ద యాప్ చిహ్నాలను ఉపయోగించండి</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">సూచించిన మరియు ఇటీవలి యాప్‌లను Dockలో చూపండి</string>
+    <string name="ios_dock_library">యాప్ లైబ్రరీని Dockలో చూపండి</string>
+    <string name="ios_search_section">శోధన</string>
+    <string name="ios_show_on_home_screen">హోమ్ స్క్రీన్‌లో చూపండి</string>
+    <string name="ios_app_library">యాప్ లైబ్రరీ</string>
+    <string name="ios_app_library_suggestions">సూచనలు</string>
+    <string name="ios_app_library_recently_added">ఇటీవల జోడించబడినవి</string>
+    <string name="ios_app_library_other">ఇతరం</string>
+    <string name="home_switch_personal_assistant">-1 స్క్రీన్</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">ఏదీ వద్దు</string>
 </resources>

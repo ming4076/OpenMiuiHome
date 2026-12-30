@@ -32,7 +32,7 @@ internal class HomeArchive(private val context: Context) : AutoCloseable {
 
     fun write(directory: File, cloud: Boolean) {
         check(directory.isDirectory || directory.mkdirs())
-        val state = app?.load() ?: database.load() ?: return
+        val state = app?.load()?.primaryLayout() ?: database.load() ?: return
         val layouts = state.savedLayouts + (state.mode to state.workspace)
         if (cloud) {
             layouts.forEach { (mode, layout) ->

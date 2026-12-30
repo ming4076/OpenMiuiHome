@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Suprimeix %1$s</string>
     <string name="setting_off">Desactivat</string>
+    <string name="about">Informació</string>
+    <string name="appearance_style">Estil visual</string>
+    <string name="ios_home_settings_title">Pantalla d’inici i biblioteca d’apps</string>
+    <string name="ios_newly_downloaded_apps">Noves apps descarregades</string>
+    <string name="ios_add_to_home_screen">Afegeix a la pantalla d’inici</string>
+    <string name="ios_app_library_only">Només a la biblioteca d’apps</string>
+    <string name="ios_notification_badges">Globus de notificació</string>
+    <string name="ios_show_in_app_library">Mostra a la biblioteca d’apps</string>
+    <string name="ios_home_section">Pantalla d’inici</string>
+    <string name="ios_large_app_icons">Utilitza icones d’apps grans</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Mostra les apps suggerides i les recents al Dock</string>
+    <string name="ios_dock_library">Mostra la biblioteca d’apps al Dock</string>
+    <string name="ios_search_section">Cerca</string>
+    <string name="ios_show_on_home_screen">Mostra a la pantalla d’inici</string>
+    <string name="ios_app_library">Biblioteca d’apps</string>
+    <string name="ios_app_library_suggestions">Suggeriments</string>
+    <string name="ios_app_library_recently_added">Afegides fa poc</string>
+    <string name="ios_app_library_other">Altres</string>
+    <string name="home_switch_personal_assistant">-1 pantalla</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Cap</string>
 </resources>

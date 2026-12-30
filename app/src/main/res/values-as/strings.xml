@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$sক আঁতৰাওক</string>
     <string name="setting_off">অফ</string>
+    <string name="about">বিষয়ে</string>
+    <string name="appearance_style">ৰূপৰ শৈলী</string>
+    <string name="ios_home_settings_title">গৃহ স্ক্ৰীণ আৰু এপ লাইব্ৰেৰী</string>
+    <string name="ios_newly_downloaded_apps">নতুনকৈ ডাউনল’ড কৰা এপ</string>
+    <string name="ios_add_to_home_screen">গৃহ স্ক্ৰীণত যোগ কৰক</string>
+    <string name="ios_app_library_only">কেৱল এপ লাইব্ৰেৰী</string>
+    <string name="ios_notification_badges">জাননীৰ বেজ</string>
+    <string name="ios_show_in_app_library">এপ লাইব্ৰেৰীত দেখুৱাওক</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">এপৰ ডাঙৰ আইকন ব্যৱহাৰ কৰক</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Dock-ত পৰামৰ্শ দিয়া আৰু শেহতীয়াকৈ ব্যৱহাৰ কৰা এপবিলাক দেখুৱাওক</string>
+    <string name="ios_dock_library">Dock-ত এপ লাইব্ৰেৰী দেখুৱাওক</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">গৃহ স্ক্ৰীণত দেখুৱাওক</string>
+    <string name="ios_app_library">এপ লাইব্ৰেৰী</string>
+    <string name="ios_app_library_suggestions">পৰামৰ্শ</string>
+    <string name="ios_app_library_recently_added">শেহতীয়াকৈ যোগ কৰা</string>
+    <string name="ios_app_library_other">অন্যান্য</string>
+    <string name="home_switch_personal_assistant">-1 স্ক্ৰীণ</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">এটাও নহয়</string>
 </resources>

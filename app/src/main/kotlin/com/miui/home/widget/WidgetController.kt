@@ -39,7 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
+import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.RoundedRectangle
+import com.miui.home.theme.ios.IosGlassChrome
+import com.miui.home.theme.ios.LocalIosAppearance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Constraints
@@ -540,11 +543,25 @@ fun HostedWidget(
             .getAppWidgetInfo(item.widgetId)?.takeIf { it.provider.flattenToString() == item.provider }
     }
     val material = LocalWorkspaceMaterial.current
+    val ios = LocalIosAppearance.current
     if (info == null) {
         if (deliveryHost != null) return
-        Glass(modifier.clickable { controller.rebind(item) }) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.widget_bind), color = LocalHomeInk.current)
+        if (ios) {
+            val fallbackRadius = workspaceRadius(item, width, height)
+            IosGlassChrome(
+                modifier = modifier,
+                shape = ContinuousRoundedRectangle(fallbackRadius),
+                onClick = { controller.rebind(item) },
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.widget_bind), color = LocalHomeInk.current)
+                }
+            }
+        } else {
+            Glass(modifier.clickable { controller.rebind(item) }) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.widget_bind), color = LocalHomeInk.current)
+                }
             }
         }
     } else androidx.compose.runtime.key(item.widgetId, info.provider, !item.isStandardWidget && material.enabled) {
@@ -568,8 +585,9 @@ fun HostedWidget(
             }
         }
         val defaultRadius = androidx.compose.ui.res.dimensionResource(android.R.dimen.system_app_widget_background_radius)
-        val radius = if (metadata != null) workspaceRadius(item, width, height)
+        val radius = if (ios || metadata != null) workspaceRadius(item, width, height)
             else minOf(defaultRadius, minOf(width, height) * .5f)
+        val clipShape = if (ios) ContinuousRoundedRectangle(radius) else RoundedRectangle(radius)
         val dark = darkOnly || androidx.compose.foundation.isSystemInDarkTheme()
         val pad = geometry?.takeIf { it.tablet && metadata != null }
         // Use a full-size remote view in split mode. Only its final layer shrinks
@@ -590,7 +608,7 @@ fun HostedWidget(
                         setPadding(0, 0, 0, 0)
                     }
                 },
-                modifier = Modifier.fillMaxSize().clip(RoundedRectangle(radius))
+                modifier = Modifier.fillMaxSize().clip(clipShape)
                     .then(if (viewport != null) Modifier.hostViewport(viewport) else Modifier),
                 update = { view ->
                     val dimensions = android.util.SizeF(width.value, height.value)

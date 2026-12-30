@@ -292,4 +292,26 @@
     <string name="stack_remove_member">%1$s 삭제</string>
     <string name="stack_remove_summary">이 위젯을 제거해도 앱이나 데이터가 삭제되지 않습니다</string>
     <string name="setting_off">꺼짐</string>
+    <string name="about">정보</string>
+    <string name="appearance_style">화면 스타일</string>
+    <string name="ios_home_settings_title">홈 화면 및 앱 보관함</string>
+    <string name="ios_newly_downloaded_apps">새로 다운로드된 앱</string>
+    <string name="ios_add_to_home_screen">홈 화면에 추가</string>
+    <string name="ios_app_library_only">앱 보관함에만</string>
+    <string name="ios_notification_badges">알림 배지</string>
+    <string name="ios_show_in_app_library">앱 보관함에서 보기</string>
+    <string name="ios_home_section">홈 화면</string>
+    <string name="ios_large_app_icons">큰 앱 아이콘 사용</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Dock에서 제안된 앱 및 최근 앱 보기</string>
+    <string name="ios_dock_library">Dock에서 앱 보관함 보기</string>
+    <string name="ios_search_section">검색</string>
+    <string name="ios_show_on_home_screen">홈 화면에서 보기</string>
+    <string name="ios_app_library">앱 보관함</string>
+    <string name="ios_app_library_suggestions">제안</string>
+    <string name="ios_app_library_recently_added">최근 추가된 항목</string>
+    <string name="ios_app_library_other">기타</string>
+    <string name="home_switch_personal_assistant">-1 화면</string>
+    <string name="personal_assistant_google">Google 디스커버</string>
+    <string name="personal_assistant_none">없음</string>
 </resources>

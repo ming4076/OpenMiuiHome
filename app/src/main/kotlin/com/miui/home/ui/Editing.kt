@@ -175,6 +175,7 @@ internal fun editProjection(width: Float, depth: Float): Float {
 @Composable
 internal fun EditLayer(
     visible: Boolean, metrics: Geometry, durationScale: Float, dockZoom: EditZoom? = null,
+    dockTranslation: () -> Float = { 0f },
     content: @Composable BoxScope.() -> Unit,
 ) {
     val dock = dockZoom != null
@@ -198,6 +199,7 @@ internal fun EditLayer(
     if (!visible && !drawing) return
     Box(Modifier.fillMaxSize().graphicsLayer {
         val follow = .3f * (dockZoom?.followProgress ?: 0f)
+        translationY = dockTranslation()
         scaleX = editProjection(size.width, hiddenZ * (follow + (1f - follow) * depth.value))
         scaleY = scaleX
         alpha = opacity.value.coerceIn(0f, 1f)
@@ -299,9 +301,8 @@ private fun EditEntries(ui: Interactions) {
                 EditButton(R.string.wallpaper_effect, "wallpaper_effect", MiuixIcons.Symbol.Theme.toImageVector(), slot, size) {
                     ui.activity.wallpaper(true)
                 }
-                EditButton(R.string.widget, "widget_pick_add", MiuixIcons.Symbol.Widget.toImageVector(), slot, size) {
-                    if (!ui.activity.assistantWidgets.openPicker()) ui.panel = Panel.WIDGETS
-                }
+                EditButton(R.string.widget, "widget_pick_add", MiuixIcons.Symbol.Widget.toImageVector(),
+                    slot, size, ui::openWidgetPicker)
                 EditButton(R.string.home_settings, "setting", MiuixIcons.Symbol.Settings.toImageVector(), slot, size) {
                     ui.panel = Panel.SETTINGS
                 }

@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$sን አስወግድ</string>
     <string name="setting_off">ጠፍቷል</string>
+    <string name="about">ስለ መተግበሪያው</string>
+    <string name="appearance_style">የገጽታ ስልት</string>
+    <string name="ios_home_settings_title">መነሻ ማያ ገጽ እና የመተግበሪያ ቤተ መጻሕፍት</string>
+    <string name="ios_newly_downloaded_apps">አዲስ የወረዱ መተግበሪያዎች</string>
+    <string name="ios_add_to_home_screen">ወደ መነሻ ማያ ገጽ ያክሉ</string>
+    <string name="ios_app_library_only">የመተግበሪያ ቤተ መጻሕፍት ብቻ</string>
+    <string name="ios_notification_badges">የማሳወቂያ ምልክቶች</string>
+    <string name="ios_show_in_app_library">በመተግበሪያ ቤተ መጻሕፍት ውስጥ ያሳዩ</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">ትልቅ የመተግበሪያ አዶዎችን ይጠቀሙ</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">የተጠቆሙ እና በቅርብ ጊዜ የተጠቀሙባቸውን መተግበሪያዎች በDock ላይ ያሳዩ</string>
+    <string name="ios_dock_library">የመተግበሪያ ቤተ መጻሕፍትን በDock ላይ ያሳዩ</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">በመነሻ ማያ ገጽ ላይ ያሳዩ</string>
+    <string name="ios_app_library">የመተግበሪያ ቤተ መጻሕፍት</string>
+    <string name="ios_app_library_suggestions">ጥቆማዎች</string>
+    <string name="ios_app_library_recently_added">በቅርብ የታከሉ</string>
+    <string name="ios_app_library_other">ሌላ</string>
+    <string name="home_switch_personal_assistant">ማያ ገፅ</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">ምንም የለም</string>
 </resources>

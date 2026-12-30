@@ -293,4 +293,26 @@
     <string name="folder_microsoft">Microsoft</string>
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="setting_off">Cufi</string>
+    <string name="about">Waaʼee</string>
+    <string name="appearance_style">Akkaataa mulʼataa</string>
+    <string name="ios_home_settings_title">Iskiriinii jalqabaa fi kuusaa appotaa</string>
+    <string name="ios_newly_downloaded_apps">Appota haaraa buufaman</string>
+    <string name="ios_add_to_home_screen">Iskiriinii jalqabaa irratti dabali</string>
+    <string name="ios_app_library_only">Kuusaa appotaa qofa</string>
+    <string name="ios_notification_badges">Mallattoolee beeksisaa</string>
+    <string name="ios_show_in_app_library">Kuusaa appotaa keessatti agarsiisi</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Sajoo appii gurguddaa fayyadami</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Appota yaadaman fi dhiyeenya itti fayyadamte Dock irratti agarsiisi</string>
+    <string name="ios_dock_library">Kuusaa appotaa Dock irratti agarsiisi</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Iskiriinii jalqabaa irratti agarsiisi</string>
+    <string name="ios_app_library">Kuusaa appotaa</string>
+    <string name="ios_app_library_suggestions">Yaadota</string>
+    <string name="ios_app_library_recently_added">Dhiheenya kan dabalaman</string>
+    <string name="ios_app_library_other">Kan biraa</string>
+    <string name="home_switch_personal_assistant">Iskiriinii -1</string>
+    <string name="personal_assistant_google">Argannoo Google</string>
+    <string name="personal_assistant_none">Homaa</string>
 </resources>

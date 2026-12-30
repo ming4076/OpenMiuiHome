@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Kendu %1$s</string>
     <string name="setting_off">Desaktibatuta</string>
+    <string name="about">Honi buruz</string>
+    <string name="appearance_style">Itxura</string>
+    <string name="ios_home_settings_title">Hasierako pantaila eta aplikazioen liburutegia</string>
+    <string name="ios_newly_downloaded_apps">Deskargatu berri diren aplikazioak</string>
+    <string name="ios_add_to_home_screen">Gehitu hasierako pantailan</string>
+    <string name="ios_app_library_only">Aplikazioen liburutegian soilik</string>
+    <string name="ios_notification_badges">Jakinarazpenen bereizgarriak</string>
+    <string name="ios_show_in_app_library">Erakutsi aplikazioen liburutegian</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Erabili aplikazioen ikono handiak</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Erakutsi iradokitako eta azkenaldian erabilitako aplikazioak Dock-ean</string>
+    <string name="ios_dock_library">Erakutsi aplikazioen liburutegia Dock-ean</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Erakutsi hasierako pantailan</string>
+    <string name="ios_app_library">Aplikazioen liburutegia</string>
+    <string name="ios_app_library_suggestions">Iradokizunak</string>
+    <string name="ios_app_library_recently_added">Gehitu berriak</string>
+    <string name="ios_app_library_other">Bestelakoak</string>
+    <string name="home_switch_personal_assistant">-1 pantaila</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Bat ere ez</string>
 </resources>

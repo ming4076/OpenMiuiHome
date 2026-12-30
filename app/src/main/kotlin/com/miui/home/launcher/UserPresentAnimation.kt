@@ -28,6 +28,7 @@ import com.miui.home.BuildConfig
 import com.miui.home.home
 import com.miui.home.model.Preference
 import com.miui.home.model.appKey
+import com.miui.home.theme.ios.IosUnlockProjection
 import com.miui.home.ui.Geometry
 import com.miui.home.ui.UnlockProjection
 import java.lang.ref.WeakReference
@@ -52,6 +53,7 @@ internal class UserPresentAnimation(private val launcher: Launcher) : DisplayMan
     @Volatile private var normal = false
     @Volatile private var enabled = systemAnimationEnabled()
     private var projection by mutableStateOf<UnlockProjection?>(null)
+    private var flyIn by mutableStateOf<IosUnlockProjection?>(null)
     private var remaining by mutableFloatStateOf(0f)
     private var animator: ValueAnimator? = null
     private val expirePause = Runnable { if (state == State.PAUSE_WAIT) state = State.IDLE }
@@ -87,11 +89,13 @@ internal class UserPresentAnimation(private val launcher: Launcher) : DisplayMan
     }
 
     val shouldShow: Boolean
-        get() = normal && enabled && !reduced && app.state.value?.get(Preference.SPEED) != "2"
+        get() = normal && enabled && !reduced &&
+            (app.state.value?.iosHome == true || app.state.value?.get(Preference.SPEED) != "2")
 
     fun workspace(metrics: Geometry, screenId: Long, available: Boolean) {
         normal = available && !launcher.isInMultiWindowMode
-        val changed = geometry?.size != metrics.size || page != screenId || geometry?.grid != metrics.grid
+        val changed = geometry?.size != metrics.size || page != screenId || geometry?.grid != metrics.grid ||
+            geometry?.ios != metrics.ios
         geometry = metrics
         page = screenId
         if ((!normal || changed) && (state != State.IDLE || animator != null)) reset()
@@ -129,14 +133,15 @@ internal class UserPresentAnimation(private val launcher: Launcher) : DisplayMan
         val metrics = geometry ?: return
         val home = app.state.value ?: return
         val speed = home.get(Preference.SPEED)
-        if (speed != "2") {
+        if (metrics.ios || speed != "2") {
             if (!shouldShow) return
             val hidden = app.catalog.value.hidden(home)
             val items = home.workspace.items.filter {
                 (it.inDock || it.onDesktop && it.cell.screen == page) && it.appKey()?.key !in hidden
             }
-            projection = UnlockProjection(metrics, items, speed == "1", launcher.assistant.overlap,
-                launcher.window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+            val rtl = launcher.window.decorView.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            if (metrics.ios) flyIn = IosUnlockProjection(metrics, items, rtl)
+            else projection = UnlockProjection(metrics, items, speed == "1", launcher.assistant.overlap, rtl)
         }
         main.removeCallbacks(expirePause)
         state = State.PREPARED
@@ -165,13 +170,16 @@ internal class UserPresentAnimation(private val launcher: Launcher) : DisplayMan
         main.removeCallbacks(expireResume)
         state = State.IDLE
         val camera = projection
+        val flight = flyIn
         if (BuildConfig.DEBUG) Log.d(TAG, "play count=${camera?.size} pivot=${camera?.pivot} minDis=${camera?.minimum}")
         val animation = ValueAnimator.ofFloat(0f, 1f)
         animator = animation
-        animation.duration = camera?.durationMillis ?: 250L
+        animation.duration = flight?.durationMillis ?: camera?.durationMillis ?: 250L
         animation.interpolator = LinearInterpolator()
         animation.addUpdateListener {
-            remaining = camera?.remaining(it.currentPlayTime / 1000f)
+            val seconds = it.currentPlayTime / 1000f
+            if (flight != null) flight.update(seconds)
+            else remaining = camera?.remaining(seconds)
                 ?: (.5 + .5 * cos(PI * it.animatedFraction)).toFloat()
         }
         animation.addListener(object : AnimatorListenerAdapter() {
@@ -186,9 +194,12 @@ internal class UserPresentAnimation(private val launcher: Launcher) : DisplayMan
         animation.start()
     }
 
-    val opacity get() = if (projection == null) 1f - remaining else 1f
+    val opacity get() = if (projection == null && flyIn == null) 1f - remaining else 1f
+    val iconBlur get() = flyIn?.blur ?: 0f
+    val dockOffset get() = flyIn?.dockOffset ?: 0f
 
     fun project(layer: GraphicsLayerScope, id: Long, offsetY: Float = 0f) {
+        flyIn?.let { return it.project(layer, id, offsetY) }
         val camera = projection ?: return
         camera.project(layer, id, remaining, offsetY)
     }
@@ -205,6 +216,7 @@ internal class UserPresentAnimation(private val launcher: Launcher) : DisplayMan
         animator = null
         previous?.cancel()
         projection = null
+        flyIn = null
         remaining = 0f
     }
 

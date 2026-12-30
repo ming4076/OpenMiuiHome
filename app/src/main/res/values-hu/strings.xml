@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Eltávolítás (%1$s)</string>
     <string name="setting_off">Ki</string>
+    <string name="about">Névjegy</string>
+    <string name="appearance_style">Megjelenés</string>
+    <string name="ios_home_settings_title">Főképernyő és appkönyvtár</string>
+    <string name="ios_newly_downloaded_apps">Újonnan letöltött appok</string>
+    <string name="ios_add_to_home_screen">Hozzáadás a Főképernyőhöz</string>
+    <string name="ios_app_library_only">Csak az appkönyvtár</string>
+    <string name="ios_notification_badges">Értesítési jelvények</string>
+    <string name="ios_show_in_app_library">Megjelenítés az appkönyvtárban</string>
+    <string name="ios_home_section">Főképernyő</string>
+    <string name="ios_large_app_icons">Nagy méretű appikonok használata</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Javasolt és legutóbbi appok megjelenítése a Dockban</string>
+    <string name="ios_dock_library">Appkönyvtár megjelenítése a Dockban</string>
+    <string name="ios_search_section">Keresés</string>
+    <string name="ios_show_on_home_screen">Megjelenítés a Főképernyőn</string>
+    <string name="ios_app_library">Appkönyvtár</string>
+    <string name="ios_app_library_suggestions">Javaslatok</string>
+    <string name="ios_app_library_recently_added">Nemrég hozzáadott</string>
+    <string name="ios_app_library_other">Egyéb</string>
+    <string name="home_switch_personal_assistant">-1 képernyő</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Egyik sem</string>
 </resources>

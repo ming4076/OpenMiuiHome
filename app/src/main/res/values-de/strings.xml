@@ -293,4 +293,26 @@
     <string name="stack_remove_title">Widget \"%1$s\" entfernen?</string>
     <string name="stack_remove_summary">Durch das Entfernen dieses Widgets werden keine Apps oder Daten gelöscht</string>
     <string name="setting_off">Aus</string>
+    <string name="about">Info</string>
+    <string name="appearance_style">Erscheinungsbild</string>
+    <string name="ios_home_settings_title">Home-Bildschirm &amp; App-Mediathek</string>
+    <string name="ios_newly_downloaded_apps">Kürzlich geladene Apps</string>
+    <string name="ios_add_to_home_screen">Zum Home-Bildschirm</string>
+    <string name="ios_app_library_only">Nur App-Mediathek</string>
+    <string name="ios_notification_badges">Mitteilungs-Badges</string>
+    <string name="ios_show_in_app_library">In App-Mediathek anzeigen</string>
+    <string name="ios_home_section">Home-Bildschirm</string>
+    <string name="ios_large_app_icons">Große App-Symbole verwenden</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Vorgeschlagene und letzte Apps im Dock anzeigen</string>
+    <string name="ios_dock_library">App-Mediathek im Dock anzeigen</string>
+    <string name="ios_search_section">Suchen</string>
+    <string name="ios_show_on_home_screen">Auf Home-Bildschirm anzeigen</string>
+    <string name="ios_app_library">App-Mediathek</string>
+    <string name="ios_app_library_suggestions">Vorschläge</string>
+    <string name="ios_app_library_recently_added">Zuletzt hinzugefügt</string>
+    <string name="ios_app_library_other">Andere</string>
+    <string name="home_switch_personal_assistant">-1-Bildschirm</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Nichts</string>
 </resources>

@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Quita %1$s</string>
     <string name="setting_off">Desactivado</string>
+    <string name="about">Acerca de</string>
+    <string name="appearance_style">Estilo visual</string>
+    <string name="ios_home_settings_title">Pantalla de inicio e biblioteca de aplicacións</string>
+    <string name="ios_newly_downloaded_apps">Aplicacións descargadas recentemente</string>
+    <string name="ios_add_to_home_screen">Engadir á pantalla de inicio</string>
+    <string name="ios_app_library_only">Só na biblioteca de aplicacións</string>
+    <string name="ios_notification_badges">Insignias de notificacións</string>
+    <string name="ios_show_in_app_library">Amosar na biblioteca de aplicacións</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Usar iconas de aplicacións grandes</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Amosar as aplicacións suxeridas e recentes no Dock</string>
+    <string name="ios_dock_library">Amosar a biblioteca de aplicacións no Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Amosar na pantalla de inicio</string>
+    <string name="ios_app_library">Biblioteca de aplicacións</string>
+    <string name="ios_app_library_suggestions">Suxestións</string>
+    <string name="ios_app_library_recently_added">Engadidas recentemente</string>
+    <string name="ios_app_library_other">Outras</string>
+    <string name="home_switch_personal_assistant">-%d pantalla</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Ningún</string>
 </resources>

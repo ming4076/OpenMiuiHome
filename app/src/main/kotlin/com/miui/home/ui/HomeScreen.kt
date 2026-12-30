@@ -19,12 +19,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -33,6 +40,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -51,6 +59,35 @@ import com.miui.home.recents.Overview
 import com.miui.home.recents.OverviewMotion
 import com.miui.home.recents.DockHints
 import com.miui.home.model.*
+import com.miui.home.theme.ios.IosAppLibraryPage
+import com.miui.home.theme.ios.IosEditOverlayBar
+import com.miui.home.theme.ios.iosEditCaptureHeight
+import com.miui.home.theme.ios.iosEditSamplesWorkspace
+import com.miui.home.theme.ios.IosRemovalDialog
+import com.miui.home.theme.ios.IosSpotlight
+import com.miui.home.theme.ios.rememberIosSearchMotion
+import com.miui.home.theme.ios.rememberIosScene
+import com.miui.home.theme.ios.iosSceneBlur
+import com.miui.home.theme.ios.iosWallpaperBlur
+import com.miui.home.theme.ios.iosAssistantHomeSlice
+import com.miui.home.theme.ios.IOS_BACKDROP_BLUR_DAMPING
+import com.miui.home.theme.ios.IOS_BACKDROP_BLUR_RESPONSE
+import com.miui.home.theme.ios.IOS_CRITICALLY_DAMPED_RESPONSE
+import com.miui.home.theme.ios.IOS_DECK_HOME_RESPONSE
+import com.miui.home.theme.ios.IOS_GRID_HOME_RESPONSE
+import com.miui.home.theme.ios.IOS_HOME_SCALE_DAMPING
+import com.miui.home.theme.ios.IOS_HOME_SCALE_RESPONSE
+import com.miui.home.theme.ios.IOS_HOME_OPACITY_RESPONSE
+import com.miui.home.theme.ios.IOS_HOME_BLUR_RADIUS_DP
+import com.miui.home.theme.ios.IOS_SWITCHER_BLUR_WEIGHT
+import com.miui.home.theme.ios.IOS_SWITCHER_DIMMING_ALPHA
+import com.miui.home.theme.ios.LocalDockLibraryMotion
+import com.miui.home.theme.ios.WithDockLibrary
+import com.miui.home.theme.ios.WithFolderScene
+import com.miui.home.theme.ios.WithIosScene
+import com.miui.home.theme.ios.WithIosEditMotion
+import com.miui.home.theme.ios.LocalIosWallpaper
+import com.miui.home.theme.ios.IosHomeGestureBar
 import com.miui.home.widget.currentTime
 import com.miui.home.widget.currentWeather
 import kotlinx.coroutines.delay
@@ -77,7 +114,7 @@ fun HomeScreen(activity: Launcher) {
         }
         return
     }
-    val ui = remember(activity, data.laptop) { Interactions(activity) }
+    val ui = remember(activity, data.laptop, data.layoutOverride) { Interactions(activity) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val available = IntSize(constraints.maxWidth, constraints.maxHeight)
         if (activity is SecondaryDisplayLauncher) {
@@ -97,6 +134,9 @@ fun HomeScreen(activity: Launcher) {
             }
         } else {
             val pickingGrid = activity.pickingGrid
+            LaunchedEffect(data.iosHome, pickingGrid) {
+                if (data.iosHome && pickingGrid) activity.finishGridPicker(null)
+            }
             val original = data.workspace.grid
             var proposed by rememberSaveable(pickingGrid, original.toString()) { mutableStateOf(original.toString()) }
             var displayed by remember(pickingGrid, original) { mutableStateOf(original.toString()) }
@@ -119,6 +159,7 @@ fun HomeScreen(activity: Launcher) {
                 when {
                     split != null && available.width > available.height -> {
                         val grid = tabletGrid(split.bounds.width() > split.bounds.height())
+                            .copy(dockCapacity = data.workspace.grid.dockCapacity)
                         data.copy(workspace = data.workspace.rotateTablet(grid, rtl))
                     }
                     !pickingGrid -> data
@@ -135,7 +176,13 @@ fun HomeScreen(activity: Launcher) {
             val resize = ui.resizing
             val layout = if (resize == null || !ui.editing || resize.preview.grid != original) shown
                 else shown.copy(workspace = resize.preview)
-            key(ui) { WorkspaceSurface(ui, layout, installed, geometry) { preview.value } }
+            key(ui) {
+                WithIosEditMotion(geometry, ui.editing) {
+                    WithDockLibrary(ui, layout, installed, geometry.libraryIcon) {
+                        WorkspaceSurface(ui, layout, installed, geometry) { preview.value }
+                    }
+                }
+            }
             if (pickingGrid) GridPicker(geometry, original, Grid.parse(proposed) ?: original,
                 { proposed = it.toString() }, activity::finishGridPicker)
         }
@@ -156,23 +203,35 @@ private fun WorkspaceSurface(
     }
     val assistant = state.enabled(Preference.ASSISTANT) && activity.primary
     val overlay = activity.assistant.takeIf { assistant && it.ready }
-    // Only the local fallback occupies a page. The system pane has its own
-    // drag detector and spring, and never changes the workspace page.
-    val offset = if (assistant && overlay == null) 1 else 0
-    val overlayMode = overlay?.blurMode ?: Blur.NONE
-    val overlap = overlay?.overlap == true
-    val translateOverlay = !overlap && overlayMode == Blur.NONE
+    val hasAppLibrary = metrics.ios && !ui.editing && !activity.pickingGrid
+    // firstPage is a pointerInput key and the drag's page origin. Keep it stable when
+    // a long press switches into edit mode with the primary finger still down.
+    val reserveAssistant = assistant && metrics.ios && !activity.pickingGrid
+    val assistantPage = reserveAssistant && !ui.editing
+    val offset = if (reserveAssistant || !metrics.ios && assistant && overlay == null) 1 else 0
+    val appLibraryPage = offset + space.screens.size
+    val overlayMode = if (metrics.ios) Blur.NONE else overlay?.blurMode ?: Blur.NONE
+    val overlap = !metrics.ios && overlay?.overlap == true
+    val translateOverlay = !metrics.ios && !overlap && overlayMode == Blur.NONE
     val direction = if (LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1f else 1f
     val defaultPage = offset + space.screens.indexOf(space.defaultScreen).coerceAtLeast(0)
-    val count = space.screens.size + offset + if (ui.showsSparePage) 1 else 0
+    val count = space.screens.size + offset + when {
+        ui.showsSparePage -> 1
+        hasAppLibrary -> 1
+        else -> 0
+    }
     val pager = rememberPagerState(initialPage = defaultPage) { count }
     val fling = remember(pager, metrics.unit) { WorkspaceFling(pager, metrics.unit) }
     val page = space.screens.getOrNull(pager.currentPage - offset) ?: if (pager.currentPage < offset) -1L else space.nextScreen
+    val modalLibrary = LocalDockLibraryMotion.current
+    val presentingLibrary = modalLibrary != null && (ui.libraryOverlay || modalLibrary.visible)
+    LaunchedEffect(metrics.libraryIcon) { if (!metrics.libraryIcon) ui.libraryOverlay = false }
+    SideEffect { ui.inAppLibrary = hasAppLibrary && (pager.currentPage == appLibraryPage || presentingLibrary) }
     val scope = rememberCoroutineScope()
     val duration = (320 * state.durationScale).roundToInt()
     val folder = space.items.firstOrNull { it.id == ui.folderId && it.isFolder }
     var presentedFolder by remember { mutableStateOf<Item?>(null) }
-    val folderMotion = remember { FolderMotion() }
+    val folderMotion = remember(metrics.ios) { FolderMotion(ios = metrics.ios) }
     LaunchedEffect(folder?.id) {
         if (folder != null) {
             presentedFolder = folder
@@ -206,6 +265,11 @@ private fun WorkspaceSurface(
     LaunchedEffect(space.items) {
         ui.stackContent.keys.retainAll(space.items.filter { it.cell.container > 0 && it.isWidget }.map { it.id }.toSet())
     }
+    LaunchedEffect(activity.focusLostEvents) {
+        if (activity.focusLostEvents > 0 && ui.menu != null) {
+            ui.menu = null
+        }
+    }
     LaunchedEffect(ui.menu) {
         if (ui.menu == null && ui.menuAnchor != null) {
             if (ui.customize == null && ui.stackPanel == null && ui.drag == null) {
@@ -214,7 +278,9 @@ private fun WorkspaceSurface(
             ui.menuAnchor = null
         }
     }
-    val menuOpen = ui.menu != null || ui.customize?.isFolder == true || ui.panel == Panel.SEARCH || stackPanel?.closing == false
+    val spotlight = if (metrics.ios) rememberIosSearchMotion(ui) else null
+    val menuOpen = ui.menu != null || ui.customize?.isFolder == true ||
+        !metrics.ios && (ui.panel == Panel.SEARCH || stackPanel?.closing == false)
     val response = when {
         ui.menu != null -> .33f
         menuOpen -> .4f
@@ -225,23 +291,87 @@ private fun WorkspaceSurface(
     val layer = activity.home.transitions.motion
     val overview = activity.home.overviewMotion
     val drag = overview.drag
-    val entered by animateFloatAsState(if (overview.inline) 1f else 0f,
-        if (drag != null) androidx.compose.animation.core.snap() else spring(.92f, 455f / state.durationScale))
-    val overviewProgress by remember(overview) {
+    // A paused launcher can resume with an unfinished exit spring. Only an explicit
+    // dismissal to Home owns that tail. Launching a card retires the deck immediately.
+    val retireDeck = metrics.ios && !overview.inline && !overview.exitingToHome && drag == null
+    val entryResponse = when {
+        overview.inline -> IOS_CRITICALLY_DAMPED_RESPONSE.toFloat()
+        metrics.tablet -> IOS_GRID_HOME_RESPONSE
+        else -> IOS_DECK_HOME_RESPONSE
+    }
+    val overviewSpeed = state.durationScale.coerceAtLeast(.01f)
+    val entered by animateFloatAsState(if (overview.inline) 1f else 0f, when {
+        drag != null || retireDeck -> androidx.compose.animation.core.snap()
+        metrics.ios -> spring(1f, 39.47842f / (entryResponse * entryResponse), .0005f)
+        else -> spring(
+            com.miui.home.recents.RecentLayout.VERTICAL_ENTER_DAMPING,
+            com.miui.home.recents.RecentLayout.VERTICAL_ENTER_STIFFNESS / (overviewSpeed * overviewSpeed),
+        )
+    })
+    // The backdrop, Home content and card layout have separate settings in SBFluidSwitcherAnimationSettings.
+    val deckTarget = if (metrics.ios && (overview.inline || drag?.held == true)) 1f else 0f
+    val deckBlur = if (metrics.ios) animateFloatAsState(
+        deckTarget,
+        if (retireDeck) androidx.compose.animation.core.snap()
+        else spring(IOS_BACKDROP_BLUR_DAMPING.toFloat(), (39.47842 / (IOS_BACKDROP_BLUR_RESPONSE * IOS_BACKDROP_BLUR_RESPONSE)).toFloat(), .0005f),
+        label = "Switcher backdrop",
+    ) else null
+    val deckOpacity = if (metrics.ios) animateFloatAsState(
+        deckTarget,
+        if (retireDeck) androidx.compose.animation.core.snap()
+        else spring(1f, 39.47842f / (IOS_HOME_OPACITY_RESPONSE * IOS_HOME_OPACITY_RESPONSE), .0005f),
+        label = "Switcher opacity",
+    ) else null
+    val deckScale = if (metrics.ios) animateFloatAsState(
+        if (overview.inline) .95f else overview.homeScale,
+        if (retireDeck || !overview.inline && drag?.fromHome == true) androidx.compose.animation.core.snap()
+        else spring(IOS_HOME_SCALE_DAMPING.toFloat(), (39.47842 / (IOS_HOME_SCALE_RESPONSE * IOS_HOME_SCALE_RESPONSE)).toFloat(), .0002f),
+        label = "Switcher home scale",
+    ) else null
+    // SBHomeScreenBackdropMaterialRecipeName selects the application recipe on gesture phones.
+    // The deck changes its weighting, even while a live app window is still on top.
+    fun switcherWeight(amount: Float): Float {
+        val gesture = if (drag != null && !drag.fromHome) drag.fraction / .7f else 0f
+        val pull = overview.deckHome?.blurProgress ?: 0f
+        return maxOf(gesture, amount).coerceIn(0f, 1f) * (1f - pull) * (1f - layer.taskExpansion)
+    }
+    val iosBackdropRadius = {
+        val weight = switcherWeight(deckBlur?.value ?: 0f)
+        IOS_HOME_BLUR_RADIUS_DP * (IOS_SWITCHER_BLUR_WEIGHT * weight + layer.blur * (1f - weight))
+    }
+    val overviewProgress by remember(overview, metrics.ios) {
         derivedStateOf {
-            if (overview.inline && overview.drag != null) 1f else maxOf(entered, overview.homePull)
+            val active = overview.drag
+            when {
+                metrics.ios && overview.inline && active != null -> 1f
+                metrics.ios && !overview.inline && !overview.exitingToHome -> overview.homePull
+                overview.inline && active != null && active.fromHome ->
+                    maxOf(overview.homePull, active.settling.coerceIn(0f, 1f))
+                overview.inline && active != null ->
+                    maxOf(active.settling.coerceIn(0f, 1f), active.neighborOpacity * .74f)
+                else -> maxOf(entered, overview.homePull)
+            }
         }
     }
-    val showTasks by remember(overview) {
+    val showTasks by remember(overview, metrics.ios) {
         derivedStateOf { overview.inline || overview.drag != null || overviewProgress > .003f }
     }
     val backgroundBlur = { maxOf(layer.blur, overviewProgress.coerceIn(0f, 1f)) }
-    val overviewDock = metrics.tablet && (state.laptop ||
-        !ui.home.navigationActions.options.collectAsStateWithLifecycle().value.buttons)
+    val navOptions by ui.home.navigationActions.options.collectAsStateWithLifecycle()
+    val overviewDock = metrics.tablet && (state.laptop || !navOptions.buttons)
+    if (metrics.tablet && metrics.ios) SideEffect {
+        overview.floatingDockHeight = if (overviewDock) metrics.size.height - metrics.dockY + metrics.dockHeight * .5f
+            else metrics.navigation.toFloat()
+    }
+    // Home and the inline app switcher share one navigation surface through the entire gesture.
+    if (activity.primary && metrics.ios && !navOptions.buttons && !navOptions.hidden && !activity.pickingGrid) {
+        IosHomeGestureBar(activity.window)
+    }
     val stackBlur = { stackPanel?.frame?.background ?: 0f }
+    val stackRadius = if (metrics.tablet) 9f else 30f
     val automatic = state.laptop || state.get(Preference.DRAWER_COLOR) == "system"
     val menuEffect = { maxOf(menuBlur, if (automatic) ui.drawerProgress else 0f).coerceIn(0f, 1f) }
-    val foregroundBlur = { maxOf(folderMotion.backdrop, menuEffect()) }
+    val foregroundBlur = { maxOf(folderMotion.backdrop, menuEffect(), spotlight?.blur ?: 0f) }
     val blur by remember(layer, ui, automatic) {
         derivedStateOf { foregroundBlur() > .002f || backgroundBlur() > .002f }
     }
@@ -281,7 +411,7 @@ private fun WorkspaceSurface(
     LaunchedEffect(gridPreview) { if (gridPreview) ui.homePressed() }
     val editing = ui.editing || gridPreview
     LaunchedEffect(zoom, zoom.releases, editing, metrics, state.durationScale) {
-        zoom.settle(editing, metrics, state.durationScale)
+        zoom.settle(editing && !metrics.ios, metrics, state.durationScale)
     }
     val now = currentTime()
     val weather = currentWeather()
@@ -318,8 +448,8 @@ private fun WorkspaceSurface(
         activity.assistantWidgets.editing = ui.editing
         if (activity.primary && page in space.screens) ui.home.activeScreen.value = page
     }
-    DisposableEffect(activity, assistant, LocalWorkspaceMaterial.current) {
-        if (assistant) activity.assistant.bind()
+    DisposableEffect(activity, assistant, metrics.ios, LocalWorkspaceMaterial.current) {
+        if (assistant) activity.assistant.bind(scrollBlur = !metrics.ios)
         onDispose { activity.assistant.release() }
     }
     DisposableEffect(ui, activity) {
@@ -361,12 +491,32 @@ private fun WorkspaceSurface(
     LaunchedEffect(space.defaultScreen, state.mode) {
         pager.scrollToPage(defaultPage.coerceIn(0, count - 1))
     }
+    // The service moves its own window and reports both drag and spring frames. Use
+    // that same page position for Home, including a reversal or a canceled opening.
+    LaunchedEffect(pager, assistantPage, overlay) {
+        if (!assistantPage || overlay == null) return@LaunchedEffect
+        var following = false
+        snapshotFlow { overlay.progress to pager.settledPage }.collect { (progress, settledPage) ->
+            if (progress > 0f || following) {
+                val position = offset - progress
+                val nearest = position.roundToInt()
+                pager.requestScrollToPage(nearest, position - nearest)
+                following = progress > 0f
+            } else if (settledPage < offset && !pager.isScrollInProgress &&
+                pager.layoutInfo.visiblePagesInfo.firstOrNull()?.key == -1L
+            ) {
+                // Accessibility paging and a late service connection can arrive without a drag.
+                overlay.openPage()
+            }
+        }
+    }
     val requestedPage by ui.home.openPage.collectAsStateWithLifecycle()
     LaunchedEffect(requestedPage, space.screens) {
         if (!activity.primary) return@LaunchedEffect
         val screen = requestedPage ?: return@LaunchedEffect
         val index = space.screens.indexOf(screen)
         if (index >= 0) {
+            ui.libraryOverlay = false
             pager.scrollToPage(index + offset)
             ui.home.openPage.compareAndSet(screen, null)
         }
@@ -403,9 +553,20 @@ private fun WorkspaceSurface(
     }
     LaunchedEffect(folder, ui.folderId) { if (folder == null) ui.folderId = null }
     LaunchedEffect(state.locked) { if (state.locked && ui.editing) ui.homePressed() }
-    val showDock by remember(pager, offset) {
+    val libraryPageProgress by remember(pager, hasAppLibrary, appLibraryPage) {
         derivedStateOf {
-            offset == 0 || pager.currentPage != 0 || pager.isScrollInProgress || pager.currentPageOffsetFraction > 0f
+            if (!hasAppLibrary) 0f
+            else (pager.currentPage + pager.currentPageOffsetFraction - (appLibraryPage - 1)).coerceIn(0f, 1f)
+        }
+    }
+    val libraryProgress by remember(pager, hasAppLibrary, appLibraryPage, modalLibrary) {
+        derivedStateOf { maxOf(libraryPageProgress, modalLibrary?.background ?: 0f) }
+    }
+    val showDock by remember(pager, offset, hasAppLibrary, appLibraryPage) {
+        derivedStateOf {
+            val pastAssistant = offset == 0 || pager.currentPage != 0 || pager.isScrollInProgress || pager.currentPageOffsetFraction > 0f
+            val beforeLibrary = !hasAppLibrary || pager.currentPage < appLibraryPage || pager.isScrollInProgress || pager.currentPageOffsetFraction < 0f
+            pastAssistant && beforeLibrary
         }
     }
     val windowBlur = blur && BuildConfig.FLAVOR != "system"
@@ -440,7 +601,7 @@ private fun WorkspaceSurface(
         derivedStateOf {
             val x = ui.drag?.pointer?.x
             when {
-                x == null || ui.folderId != null || ui.thumbnailTarget != null -> 0
+                metrics.ios || x == null || ui.folderId != null || ui.thumbnailTarget != null -> 0
                 x < metrics.size.width * .055f -> -1
                 x > metrics.size.width * .945f -> 1
                 else -> 0
@@ -482,34 +643,100 @@ private fun WorkspaceSurface(
     }
 
     val wallpaper = LocalGlassBackdrop.current
+    val iosWallpaper = LocalIosWallpaper.current
+    val wallpaperLayer = if (metrics.ios) iosWallpaper?.layer else wallpaper?.graphicsLayer
     val wallpaperState by ui.home.wallpaperPalette.colors.collectAsStateWithLifecycle()
     // The wallpaper service keeps texBlur at 76 for its blur effect. Scene
     // animations only own the additional blur above this resting level.
     val restingBlur = if (activity.primary && wallpaperState.blurred) 76f / metrics.density else 0f
     var nativeBlur by remember { mutableStateOf(sceneBlurSupported) }
-    val sceneBlur = nativeBlur && activity.primary && overlay?.active != true && wallpaper != null &&
+    val sceneBlur = !metrics.ios && nativeBlur && activity.primary && overlay?.active != true && wallpaper != null &&
         !ui.home.wallpaperMotion.scrolling
-    val folderFilter = sceneBlur && showingFolder != null
+    val folderFilter = sceneBlur && showingFolder != null && !metrics.ios
     val folderFallback = { if (folderFilter) 0f else folderMotion.backdrop }
     val wallpaperRadius = {
-        val menu = if (ui.menuAnchor != null) 18f else 46f
-        val overlayBlur = maxOf(60f * maxOf(folderFallback(), stackBlur()), menu * menuEffect())
-        maxOf(restingBlur, overlayBlur, if (sceneBlur) 0f else 42f * backgroundBlur())
-    }
-    if (wallpaper != null && !ui.home.wallpaperMotion.scrolling) {
-        WallpaperSample(wallpaper, wallpaperRadius, { folderFilter && folderMotion.backdrop > 0f }) {
-            ui.home.wallpaperMotion.scale
+        val menu = if (ui.menuAnchor != null) (if (metrics.ios) 0f else 18f) else 46f
+        val folderBlur = (if (metrics.ios) 9f else 60f) * folderFallback()
+        val overlayBlur = maxOf(folderBlur, (if (metrics.ios) stackRadius else 60f) * stackBlur(), menu * menuEffect(),
+            30f * libraryProgress, 30f * (spotlight?.blur ?: 0f))
+        val transition = when {
+            sceneBlur -> 0f
+            metrics.ios -> iosBackdropRadius()
+            else -> 42f * backgroundBlur()
         }
-    } else if (restingBlur > 0f || blur || stackPanel != null) {
-        WallpaperBlurLayer(0.dp, Modifier.fillMaxSize(), wallpaperRadius)
+        maxOf(restingBlur, overlayBlur, transition)
+    }
+    val covered = if (metrics.ios && iosWallpaper != null) {
+        val radius by rememberUpdatedState(wallpaperRadius)
+        val opaque = remember { derivedStateOf { radius() > 0f } }
+        DisposableEffect(iosWallpaper) {
+            iosWallpaper.covered = opaque
+            onDispose { iosWallpaper.covered = null }
+        }
+        opaque
+    } else null
+    // Keep SharedGlassBackdrop for App Library's 8 moving Pods while exposing directBackdrop
+    // for single-consumer animated modal scenes (folder / spotlight).
+    val filteredWallpaper = if (metrics.ios) rememberIosScene(opaque = covered, static = true, sharedRaster = true) else null
+    val wallpaperEffect: @Composable () -> Unit = {
+        if (metrics.ios && iosWallpaper != null) {
+            // Sample one opaque, already zoomed wallpaper. Mixing two different crop rectangles
+            // during the first few blur frames gives high-contrast edges a second outline.
+            Spacer(Modifier.fillMaxSize().iosWallpaperBlur(iosWallpaper, covered, wallpaperRadius) {
+                1f + .05f * maxOf(libraryProgress, spotlight?.blur ?: 0f)
+            })
+        } else if (wallpaperLayer != null && !ui.home.wallpaperMotion.scrolling) {
+            WallpaperSample(wallpaperLayer, wallpaperRadius, { folderFilter && folderMotion.backdrop > 0f }) {
+                ui.home.wallpaperMotion.scale
+            }
+        } else if (restingBlur > 0f || blur || stackPanel != null) {
+            WallpaperBlurLayer(0.dp, Modifier.fillMaxSize(), wallpaperRadius)
+        }
+    }
+    if (filteredWallpaper == null) wallpaperEffect() else {
+        Box(Modifier.fillMaxSize().graphicsLayer {}.then(filteredWallpaper.capture)) {
+            wallpaperEffect()
+            Spacer(Modifier.fillMaxSize().drawBehind {
+                val shade = .25f * libraryProgress * (1f - overviewProgress.coerceIn(0f, 1f))
+                if (shade > 0f) drawRect(Color.Black.copy(alpha = shade))
+            })
+        }
     }
     val iconSize = (metrics.icon / metrics.density).dp
-    val workspaceBackdrop = rememberLayerBackdrop(onDrawUnderlay = {
+    val workspaceBackdrop = if (metrics.ios) null else rememberLayerBackdrop(onDrawUnderlay = {
         wallpaper?.let { drawLayer(it.graphicsLayer) }
     })
-    val menuSample = if (ui.menuAnchor != null && wallpaper != null) Modifier.layerBackdrop(workspaceBackdrop)
-        else Modifier
+    val showingSearch = spotlight != null && (spotlight.visible || ui.panel == Panel.SEARCH)
+    val editBar = metrics.ios && ui.editing && stackPanel == null && ui.panel != Panel.PAGES &&
+        ui.panel != Panel.WIDGETS && showingFolder == null
+    val fullScene = metrics.ios && (ui.menuAnchor != null || showingFolder != null ||
+        stackPanel != null || showingSearch || ui.pendingRemoval != null)
+    val editCapture = editBar && (ui.draggingId != null || ui.resizing != null || iosEditSamplesWorkspace(metrics))
+    val scene = if (editCapture || fullScene) {
+        // Avoid replaying every animated icon and widget into the two small toolbar lenses.
+        // Skip the intermediate 0.5x SharedGlassBackdrop raster when only 1-2 modal surfaces
+        // sample an already-downsampled blurred scene (folder / spotlight).
+        rememberIosScene(
+            underlay = filteredWallpaper,
+            captureHeight = if (fullScene) Dp.Unspecified else iosEditCaptureHeight(metrics),
+            sharedRaster = ui.menuAnchor != null || !fullScene,
+            useDirectUnderlay = ui.menuAnchor == null && fullScene,
+        )
+    } else null
+    val menuSample = if (scene != null) scene.capture else if (ui.menuAnchor != null && wallpaper != null && workspaceBackdrop != null) {
+        Modifier.layerBackdrop(workspaceBackdrop)
+    } else Modifier
     val gestures = if (gridPreview) Modifier else Modifier.homeGestures(ui, pager, offset, direction, scope)
+    val editBoundary = if (reserveAssistant && ui.editing) remember(pager, direction, offset) {
+        Modifier.nestedScroll(object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val pages = pager.currentPage - offset + pager.currentPageOffsetFraction
+                val distance = pages.coerceAtLeast(0f) * pager.layoutInfo.pageSize
+                val excess = (available.x * direction - distance).coerceAtLeast(0f)
+                return Offset(direction * excess, 0f)
+            }
+        })
+    } else Modifier
     val resize = if (metrics.tablet) {
         val snap = metrics.split?.resizing == true
         val motion = if (snap) androidx.compose.animation.core.snap<Float>() else spring<Float>(.92f, 390f)
@@ -531,21 +758,60 @@ private fun WorkspaceSurface(
     val handoff = if (routePageDrag) Modifier.then(fling.observe()).scrollable(
         pager, Orientation.Horizontal, reverseDirection = direction > 0f, flingBehavior = fling,
     ) else Modifier
-    val sceneScale = { minOf(layer.scale, overview.homeScale, 1f - .05f * overviewProgress.coerceIn(0f, 1f)) }
+    val sceneScale = {
+        if (deckScale != null) minOf(layer.scale, deckScale.value)
+        else minOf(layer.scale, overview.homeScale, 1f - .05f * overviewProgress.coerceIn(0f, 1f))
+    }
     // A folder samples the desktop behind it. Keep its filter in window
     // coordinates and transform the two content layers independently.
     val fixedBackdrop = showingFolder != null || showEditPanel
-    Box(Modifier.fillMaxSize().then(gestures).then(handoff).graphicsLayer {
-        val progress = if (sceneBlur) 0f else backgroundBlur()
-        setHomeBlur(22f * progress)
-        alpha = (1f - .55f * progress) * (activity.userPresent?.opacity ?: 1f)
+    // Isolate the blurred scene inside its own RenderNode so sibling animations (Recents
+    // card panning, Folder interior, Spotlight results) do not re-record the stationary 0.25x blur.
+    val switcherActive = if (deckOpacity != null) remember(deckOpacity, layer, overview, activity.userPresent) {
+        derivedStateOf {
+            iosBackdropRadius() > 0f || deckOpacity.value > 0f || layer.blur > 0f ||
+                overview.homePull > 0f || (activity.userPresent?.opacity ?: 1f) < 0.996f
+        }
+    } else null
+    val switcherFilter = if (deckOpacity != null) Modifier.graphicsLayer {}.iosSceneBlur(iosBackdropRadius, opacity = {
+        val weight = switcherWeight(deckOpacity.value)
+        val opacity = 1f - .4f * weight - .05f * layer.blur * (1f - weight)
+        opacity * (activity.userPresent?.opacity ?: 1f)
+    }, active = switcherActive) else Modifier
+    val homeSlice = if (assistantPage && overlay != null && !showTasks) {
+        Modifier.iosAssistantHomeSlice(activity, overlay)
+    } else Modifier
+    Box(Modifier.fillMaxSize().then(gestures).then(handoff).then(homeSlice).then(switcherFilter).graphicsLayer {
+        if (!metrics.ios) {
+            val progress = if (sceneBlur) 0f else backgroundBlur()
+            setHomeBlur(22f * progress)
+            alpha = (1f - .55f * progress) * (activity.userPresent?.opacity ?: 1f)
+        }
         scaleX = if (fixedBackdrop) 1f else sceneScale()
         scaleY = scaleX
     }.sceneSource(sceneBlur) { !folderFilter && backgroundBlur() >= .25f }) {
         Spacer(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(.13f * zoom.shade)) })
-        Box(Modifier.fillMaxSize().then(menuSample).graphicsLayer {
-            val foreground = if (ui.menuAnchor != null) 16f else 19f
-            setHomeBlur(maxOf(44f * folderFallback(), 49f * stackBlur(), foreground * menuEffect()))
+        val folderOpacity = { 1f - .10f * folderMotion.backdrop }
+        val modalActive = if (metrics.ios) remember(showingFolder, stackPanel, showingSearch) {
+            derivedStateOf { showingFolder != null || stackPanel != null || showingSearch }
+        } else null
+        val modalFilter = if (metrics.ios) Modifier.graphicsLayer {}.iosSceneBlur(
+            radius = { maxOf(9f * folderFallback(), stackRadius * stackBlur(), 30f * (spotlight?.blur ?: 0f)) },
+            opacity = folderOpacity,
+            active = modalActive,
+        ) else Modifier
+        val cacheWorkspace = showingSearch && !metrics.tablet && !ui.editing
+        // Capture the surface that actually contains the pressed icon. The modal library
+        // sits above the pager and supplies its own visible pods to shortcut-menu glass.
+        val captureLibrary = presentingLibrary && ui.menuAnchor != null
+        Box(Modifier.fillMaxSize().then(if (captureLibrary) Modifier else menuSample).then(modalFilter).graphicsLayer {
+            // Keep the stationary page at native resolution while its parent animates the blur.
+            // Changes from widgets and the search drag continue to invalidate this layer.
+            compositingStrategy = if (cacheWorkspace) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            if (!metrics.ios) {
+                val foreground = if (ui.menuAnchor != null) 16f else 19f
+                setHomeBlur(maxOf(44f * folderFallback(), 49f * stackBlur(), foreground * menuEffect()))
+            }
             val progress = overlay?.progress ?: 0f
             val dim = when {
                 overlap -> .8f * (progress - .5f).coerceAtLeast(0f)
@@ -553,26 +819,48 @@ private fun WorkspaceSurface(
                 else -> 0f
             }
             val home = 1f - ui.drawerProgress
-            alpha = if (ui.panel == Panel.PAGES) 0f else
-                (1f - .10f * folderMotion.backdrop) * (1f - dim) * home * home * home
+            val fade = if (metrics.ios) 1f else folderOpacity()
+            alpha = if (ui.panel == Panel.PAGES) 0f else fade * (1f - dim) * home * home * home
             translationX = if (translateOverlay) direction * progress * size.width else 0f
             val overlayScale = if (overlayMode == Blur.BLACK) 1f - .1f * progress else 1f
             // ScreenLayerGetXController maps the desktop track from .95 to 1.
             val folderScale = if (metrics.tablet && !metrics.laptop) 1f - .05f * folderMotion.backdrop else 1f
-            scaleX = overlayScale * folderScale * if (fixedBackdrop) sceneScale() else 1f
+            val stackScale = if (metrics.ios) 1f - .1f * stackBlur() else 1f
+            scaleX = overlayScale * folderScale * stackScale * if (fixedBackdrop) sceneScale() else 1f
             scaleY = scaleX
         }) {
             HorizontalPager(
                 state = pager,
-                modifier = Modifier.fillMaxSize().then(resize).then(fling.observe()),
-                userScrollEnabled = !routePageDrag && !ui.inModal && ui.draggingId == null && ui.resizing == null &&
+                modifier = Modifier.fillMaxSize().then(resize).then(editBoundary).then(fling.observe()).then(
+                    if (metrics.ios) Modifier.graphicsLayer {
+                        translationY = (spotlight?.iconOffset ?: 0f) * metrics.unit
+                        alpha = 1f - (modalLibrary?.background ?: 0f)
+                        setHomeBlur(activity.userPresent?.iconBlur ?: 0f)
+                    }
+                    else Modifier,
+                ),
+                userScrollEnabled = !routePageDrag && !ui.inModal && !presentingLibrary && ui.draggingId == null && ui.resizing == null &&
                     folder == null && overlay?.active != true,
                 beyondViewportPageCount = 1,
                 flingBehavior = fling,
-                key = { index -> if (index < offset) -1L else space.screens.getOrNull(index - offset) ?: space.nextScreen }
+                key = { index ->
+                    when {
+                        index < offset -> -1L
+                        hasAppLibrary && index == appLibraryPage -> -2L
+                        else -> space.screens.getOrNull(index - offset) ?: space.nextScreen
+                    }
+                }
             ) { index ->
+                // Keep adjacent pages composed for the first drag frame. A fully hidden page
+                // still incurs HWUI layer work if its glass display lists reach the renderer.
+                val pageContent = if (metrics.ios) remember(pager, index) {
+                    val visible = derivedStateOf { abs(pager.currentPage - index + pager.currentPageOffsetFraction) < 1f }
+                    Modifier.drawWithContent { if (visible.value) drawContent() }
+                } else Modifier
                 if (index < offset) {
-                    AssistantPage(ui, catalog, now, weather)
+                    if (overlay == null && (!metrics.ios || assistantPage)) AssistantPage(ui, catalog, now, weather)
+                } else if (hasAppLibrary && index == appLibraryPage) {
+                    WithIosScene(filteredWallpaper) { IosAppLibraryPage(ui, state, catalog, metrics, pageContent) }
                 } else {
                     val id = space.screens.getOrNull(index - offset) ?: space.nextScreen
                     Box(Modifier.fillMaxSize().graphicsLayer {
@@ -584,8 +872,10 @@ private fun WorkspaceSurface(
                         scaleX = zoom.scale * (.95f + .05f * visibility)
                         scaleY = scaleX
                         translationY = zoom.shift
-                    }.pageEffect(pager, index, ui.previewEffect ?: state.get(Preference.EFFECT), metrics, direction)) {
-                        HomePage(ui, state, catalog, id, metrics, now, weather, showingFolder?.id)
+                    }.pageEffect(pager, index, if (metrics.ios) "slide" else ui.previewEffect ?: state.get(Preference.EFFECT), metrics, direction)
+                        .then(pageContent)) {
+                        HomePage(ui, state, catalog, id, metrics, now, weather, showingFolder?.id,
+                            folderExpansion = if (metrics.ios) ({ folderMotion.plate }) else null)
                         if (gridPreview) Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) {})
                     }
                 }
@@ -593,16 +883,27 @@ private fun WorkspaceSurface(
             if (activity.primary) layer.ReturningIcons(catalog, space, iconSize, aboveDock = false)
             if (showDock && !(state.laptop && ui.showingDrawer) && !(metrics.tablet && overview.inline)) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    val visible = if (offset != 0) 1f - pager.assistantProgress() else 1f
+                    val leading = if (offset != 0) pager.assistantProgress() else 0f
+                    val visible = if (metrics.ios) 1f else 1f - leading
                     alpha = if (metrics.tablet && !metrics.laptop) visible * (1f - folderMotion.backdrop) else visible
+                    if (metrics.ios) {
+                        if (metrics.tablet) alpha *= 1f - libraryPageProgress
+                        else translationX = direction * size.width * (leading - libraryProgress)
+                        translationY = activity.userPresent?.dockOffset ?: 0f
+                    }
                 }) {
                     if (!gridPreview && !externalDock) {
-                        EditLayer(!showEditPanel, metrics, state.durationScale, dockZoom = zoom) {
+                        val offscreen = metrics.iosMetrics?.floatingDock?.hiddenTranslation ?: 0f
+                        EditLayer(metrics.ios || !showEditPanel, metrics, state.durationScale, dockZoom = zoom,
+                            dockTranslation = { offscreen * (modalLibrary?.dock ?: 0f) }) {
                             Hotseat(ui, state, catalog, metrics, showingFolder?.id)
                         }
                     }
                     if (metrics.tablet) {
-                        Box(Modifier.fillMaxSize().then(resize).offset { IntOffset(
+                        val indicator = if (modalLibrary == null) Modifier else Modifier.graphicsLayer {
+                            alpha = 1f - modalLibrary.background
+                        }
+                        Box(Modifier.fillMaxSize().then(indicator).then(resize).offset { IntOffset(
                             if (metrics.size.width > metrics.size.height) metrics.workspaceX.roundToInt() else 0, 0) }) {
                             Indicator(ui, state, metrics, pager, offset)
                         }
@@ -611,28 +912,42 @@ private fun WorkspaceSurface(
             }
         }
 
+        if (presentingLibrary) {
+            WithIosScene(filteredWallpaper) {
+                IosAppLibraryPage(ui, state, catalog, metrics,
+                    modifier = if (captureLibrary) menuSample else Modifier, presentation = modalLibrary)
+            }
+        }
         if (showingFolder != null) {
             if (folderFilter) {
                 SceneBlurLayer(Modifier.fillMaxSize(), { folderMotion.backdrop }, SceneFilter.Folder, metrics.unit) {
                     nativeBlur = false
                 }
-            } else FolderShade(folderMotion)
+            } else if (!metrics.ios) FolderShade(folderMotion)
             key(showingFolder.id) {
                 Box(Modifier.fillMaxSize().graphicsLayer {
-                    setHomeBlur(19f * menuBlur)
+                    setHomeBlur(if (metrics.ios && ui.menuAnchor != null) 0f else 19f * menuBlur)
                     scaleX = zoom.scale * sceneScale()
                     scaleY = scaleX
                 }) {
-                    FolderSurface(ui, showingFolder, state, catalog, metrics, folderMotion)
+                    WithFolderScene(scene, folderMotion) {
+                        FolderSurface(ui, showingFolder, state, catalog, metrics, folderMotion)
+                    }
                 }
             }
         }
-        EditLayer(showEditPanel && ui.panel != Panel.PAGES, metrics, state.durationScale) {
-            EditControls(ui, state, catalog) { id ->
-                if (ui.folderId != null) return@EditControls
-                val index = if (id == space.nextScreen) space.screens.size else space.screens.indexOf(id)
-                if (index >= 0 && index + offset < pager.pageCount) {
-                    scope.launch { pager.animateScrollToPage(index + offset, animationSpec = spring(.93f, 350f)) }
+        if (metrics.ios) {
+            if (editBar) {
+                WithIosScene(scene ?: filteredWallpaper) { IosEditOverlayBar(ui) }
+            }
+        } else {
+            EditLayer(showEditPanel && ui.panel != Panel.PAGES, metrics, state.durationScale) {
+                EditControls(ui, state, catalog) { id ->
+                    if (ui.folderId != null) return@EditControls
+                    val index = if (id == space.nextScreen) space.screens.size else space.screens.indexOf(id)
+                    if (index >= 0 && index + offset < pager.pageCount) {
+                        scope.launch { pager.animateScrollToPage(index + offset, animationSpec = spring(.93f, 350f)) }
+                    }
                 }
             }
         }
@@ -640,12 +955,12 @@ private fun WorkspaceSurface(
         // input frame that starts a swipe. The hidden pager draws no pixels.
         var prepared by remember(state.drawer) { mutableStateOf(false) }
         LaunchedEffect(state.drawer) {
-            if (state.drawer) {
+            if (state.drawer && !metrics.ios) {
                 delay(550)
                 prepared = true
             }
         }
-        val search = ui.panel == Panel.SEARCH
+        val search = ui.panel == Panel.SEARCH && !metrics.ios
         val activeDrawer = ui.showingDrawer || search
         if (state.laptop && ui.showingDrawer && !ui.workOnly && !search) {
             if (sceneBlur) {
@@ -668,6 +983,9 @@ private fun WorkspaceSurface(
                 AppDrawer(ui, state, catalog, search)
             }
         }
+        if (spotlight != null && showingSearch) {
+            WithIosScene(scene) { IosSpotlight(ui, state, catalog, spotlight) }
+        }
         if (ui.panel == Panel.SETTINGS || ui.panel == Panel.EFFECTS) {
             QuickSettings(ui, state, pager, offset)
         }
@@ -678,13 +996,14 @@ private fun WorkspaceSurface(
         }
         if (ui.panel == Panel.SEARCH_MENU) SearchBarMenu(ui, metrics)
         ui.menuAnchor?.let { item ->
-            key(item.id) {
-                CompositionLocalProvider(LocalGlassBackdrop provides workspaceBackdrop.takeIf { wallpaper != null }) {
-                    ShortcutMenu(ui, item, catalog)
+            key(item.id, item.intent, item.title) {
+                CompositionLocalProvider(LocalGlassBackdrop provides workspaceBackdrop?.takeIf { wallpaper != null }) {
+                    WithIosScene(scene) { ShortcutMenu(ui, item, catalog) }
                 }
             }
         }
-        if (stackPanel != null) ExpandedStack(ui, stackPanel, state, catalog, now, weather)
+        if (stackPanel != null) WithIosScene(scene) { ExpandedStack(ui, stackPanel, state, catalog, now, weather) }
+        if (metrics.ios) WithIosScene(scene) { IosRemovalDialog(ui, catalog) }
         ui.customize?.let { item ->
             val fields = ui.themeOptions[item.id]
             if (item.isWeather() || item.type == ItemType.MAML && !fields.isNullOrEmpty()) {
@@ -697,8 +1016,11 @@ private fun WorkspaceSurface(
     if (activity.primary) {
         if (sceneBlur) SceneBlurLayer(Modifier.fillMaxSize(), backgroundBlur) { nativeBlur = false }
         else Spacer(Modifier.fillMaxSize().drawBehind {
-            val shade = layer.blur * (1f - overviewProgress.coerceIn(0f, 1f))
-            if (shade > 0f) drawRect(Color.Black.copy(alpha = .18f * shade))
+            val shade = if (deckOpacity != null) {
+                val weight = switcherWeight(deckOpacity.value)
+                IOS_SWITCHER_DIMMING_ALPHA * weight + .5f * layer.blur * (1f - weight)
+            } else .18f * layer.blur * (1f - overviewProgress.coerceIn(0f, 1f))
+            if (shade > 0f) drawRect(Color.Black.copy(alpha = shade.coerceIn(0f, 1f)))
         })
         layer.IconOverlay(catalog, iconSize)
         if (showTasks) {
@@ -716,7 +1038,9 @@ private fun WorkspaceSurface(
                 }
             }
         }
-        overview.dock?.let { DockHints(it) }
+        overview.dock?.let { dock ->
+            if (!metrics.ios || dock.selected != null || dock.finishing != null) DockHints(dock)
+        }
         SwitchPreviewLayer(ui.home, state)
     }
 }

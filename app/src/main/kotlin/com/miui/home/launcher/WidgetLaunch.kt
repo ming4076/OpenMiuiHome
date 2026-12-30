@@ -94,7 +94,10 @@ internal class WidgetLaunch(private val ui: Interactions) {
         val bounds = location(item) ?: return null
         val metrics = ui.geometry
         val side = minOf(bounds.width(), bounds.height()).toFloat()
-        val radius = if (item.isStandardWidget) {
+        val padRadius = metrics.iosMetrics?.padWidgetCornerRadius
+        val radius = if (item.isWidget && padRadius != null) {
+            padRadius
+        } else if (item.isStandardWidget) {
             activity.resources.getDimension(android.R.dimen.system_app_widget_background_radius)
         } else workspaceRadius(item, side, metrics.unit, metrics.grid.columns == 5,
             activity.resources.configuration.smallestScreenWidthDp >= 600, activity.assistant.overlap)

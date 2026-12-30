@@ -15,7 +15,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.RoundedRectangle
+import com.miui.home.theme.ios.IosGlassChrome
+import com.miui.home.theme.ios.LocalIosAppearance
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -144,9 +147,11 @@ fun ThemeWidget(ui: Interactions, item: Item, time: LocalDateTime, weather: Weat
                 BitmapFactory.decodeByteArray(data, 0, data.size)
             }
         }
+        val ios = LocalIosAppearance.current
+        val clipShape = if (ios) ContinuousRoundedRectangle(radius) else RoundedRectangle(radius)
         val current = rememberUpdatedState(frame)
         val content = if (rendering?.clipCorners == false) Modifier else {
-            Modifier.clip(RoundedRectangle(radius))
+            Modifier.clip(clipShape)
         }
         val target = if (preview != null) content.fillMaxSize() else content.fillMaxSize().pointerInput(item.id, ui) {
             detectTapGestures { point ->
@@ -167,6 +172,11 @@ fun ThemeWidget(ui: Interactions, item: Item, time: LocalDateTime, weather: Weat
         when {
             picture != null -> Canvas(target) { drawIntoCanvas { it.nativeCanvas.drawPicture(picture) } }
             image != null -> Image(image.asImageBitmap(), title, target)
+            ios -> IosGlassChrome(target, shape = clipShape) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(title, color = LocalHomeInk.current)
+                }
+            }
             else -> Glass(target) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(title, color = LocalHomeInk.current)

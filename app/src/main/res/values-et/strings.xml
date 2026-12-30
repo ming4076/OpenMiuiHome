@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Üksuse %1$s eemaldamine</string>
     <string name="setting_off">Väljas</string>
+    <string name="about">Teave</string>
+    <string name="appearance_style">Välimus</string>
+    <string name="ios_home_settings_title">Avakuva ja rakenduste kogu</string>
+    <string name="ios_newly_downloaded_apps">Äsja allalaaditud rakendused</string>
+    <string name="ios_add_to_home_screen">Lisa avakuvale</string>
+    <string name="ios_app_library_only">Ainult rakenduste kogu</string>
+    <string name="ios_notification_badges">Teavitusmärgid</string>
+    <string name="ios_show_in_app_library">Kuva rakenduste kogus</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Kasuta suuri rakenduseikoone</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Kuva Dockis soovitatud ja hiljuti kasutatud rakendused</string>
+    <string name="ios_dock_library">Kuva Dockis rakenduste kogu</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Kuva avakuval</string>
+    <string name="ios_app_library">Rakenduste kogu</string>
+    <string name="ios_app_library_suggestions">Soovitused</string>
+    <string name="ios_app_library_recently_added">Hiljuti lisatud</string>
+    <string name="ios_app_library_other">Muu</string>
+    <string name="home_switch_personal_assistant">-1 ekraan</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Puudub</string>
 </resources>

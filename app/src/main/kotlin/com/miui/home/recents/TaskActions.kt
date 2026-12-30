@@ -69,6 +69,8 @@ internal fun TaskActions(
     locked: Boolean,
     split: Boolean,
     screenRadius: Float,
+    stack: Boolean = false,
+    durationScale: Float = 1f,
     onFocus: () -> Unit,
     onClose: () -> Unit,
     onAction: (TaskAction) -> Unit,
@@ -90,17 +92,31 @@ internal fun TaskActions(
     }
     val progress = selected.progress
     val scope = rememberCoroutineScope()
+    val speed = durationScale.coerceAtLeast(.01f)
+    // Stock _stackedMenuAnimationConfig (0.8, 0.5) and _closeStackMenuAnimationConfig (0.8, 0.4).
+    val openSpec = remember(stack, speed) {
+        if (stack) {
+            val response = .50f * speed
+            spring<Float>(.80f, (2.0 * kotlin.math.PI / response).let { (it * it).toFloat() })
+        } else spring(.83f, 415f / (speed * speed))
+    }
+    val closeSpec = remember(stack, speed) {
+        if (stack) {
+            val response = .40f * speed
+            spring<Float>(.80f, (2.0 * kotlin.math.PI / response).let { (it * it).toFloat() })
+        } else spring(.88f, 505f / (speed * speed))
+    }
     var closing by remember(selected) { mutableStateOf(false) }
     fun close(action: TaskAction? = null) {
         if (closing) return
         closing = true
         if (action == TaskAction.LOCK || action == TaskAction.UNLOCK) onFocus()
         scope.launch {
-            progress.animateTo(0f, spring(.88f, 505f))
+            progress.animateTo(0f, closeSpec)
             if (action == null) onClose() else onAction(action)
         }
     }
-    LaunchedEffect(selected) { progress.animateTo(1f, spring(.83f, 415f)) }
+    LaunchedEffect(selected) { progress.animateTo(1f, openSpec) }
     BackHandler { close() }
     BoxWithConstraints(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null) { close() },
         contentAlignment = Alignment.Center) {
@@ -130,14 +146,6 @@ internal fun TaskActions(
         val menuY = targetY.coerceIn(extent, height - extent)
         val corners = remember(screenRadius, cardWidth, width) { TaskCorners(screenRadius * cardWidth / width) }
         val bounds = Modifier.size(with(density) { cardWidth.toDp() }, with(density) { cardHeight.toDp() })
-        TaskImage(task, selected.snapshot, blurred, corners, bounds.graphicsLayer {
-            val from = if (closing) selected.currentBounds() ?: origin else origin
-            val distance = 1f - progress.value
-            translationX = from.center.x * distance + targetX * progress.value - width / 2
-            translationY = from.center.y * distance + targetY * progress.value - height / 2
-            scaleX = 1f + (from.width / this.size.width - 1f) * distance
-            scaleY = 1f + (from.height / this.size.height - 1f) * distance
-        })
         actions.forEachIndexed { index, action ->
             val offset = index - actions.lastIndex / 2f
             val label = stringResource(action.label)
@@ -157,6 +165,15 @@ internal fun TaskActions(
                 TaskActionIcon(action, Modifier.size(diameter * .47f).align(Alignment.Center))
             }
         }
+        // Draw the card above the action pills so they emerge from behind it.
+        TaskImage(task, selected.snapshot, blurred, corners, bounds.graphicsLayer {
+            val from = if (closing) selected.currentBounds() ?: origin else origin
+            val distance = 1f - progress.value
+            translationX = from.center.x * distance + targetX * progress.value - width / 2
+            translationY = from.center.y * distance + targetY * progress.value - height / 2
+            scaleX = 1f + (from.width / this.size.width - 1f) * distance
+            scaleY = 1f + (from.height / this.size.height - 1f) * distance
+        })
     }
 }
 

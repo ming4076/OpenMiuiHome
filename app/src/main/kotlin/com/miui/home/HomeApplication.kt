@@ -67,6 +67,9 @@ import com.miui.home.model.appKey
 import com.miui.home.model.packageName
 import com.miui.home.model.secondPackage
 import com.miui.home.model.syncGameSpace
+import com.miui.home.theme.ios.IosGenieTransition
+import com.miui.home.theme.ios.iosPadGrid
+import com.miui.home.theme.ios.withIosLayout
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -255,14 +258,22 @@ class HomeApplication : Application() {
 
     fun load(): HomeState = synchronized(lock) {
         current.value ?: (database.load()?.let { persisted ->
-            val synced = restoreMamlBindings(systemPreferences.initial(persisted))
-            if (synced != persisted) database.save(persisted, synced)
+            val synced = restoreMamlBindings(systemPreferences.initial(persisted)).launcherLayout()
+            if (synced.primaryLayout() != persisted) database.save(persisted, synced)
             synced
         } ?: run {
             check(getSystemService<UserManager>()!!.isUserUnlocked)
             val catalog = installed.value.takeIf { it.entries.isNotEmpty() } ?: apps.scan()
-            systemPreferences.initial(database.initialState(catalog)).also { database.save(null, it) }
+            systemPreferences.initial(database.initialState(catalog)).launcherLayout().also { database.save(null, it) }
         }).also { current.value = it }
+    }
+
+    private fun HomeState.launcherLayout(): HomeState {
+        if (!iosAppearance || layoutOverride != null || simple || laptop) return this
+        if (!isLauncherTablet()) return withIosLayout()
+        val display = resources.displayMetrics
+        val grid = iosPadGrid(display.widthPixels / display.density, display.heightPixels / display.density)
+        return withIosLayout(grid, resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
     }
 
     private fun restoreMamlBindings(state: HomeState): HomeState {
@@ -290,7 +301,9 @@ class HomeApplication : Application() {
         var updated = prior
         val result = db.transaction {
             val result = action(this)
-            updated = database.providerState(this)
+            val stored = database.providerState(this)
+            updated = stored.launcherLayout()
+            if (updated.primaryLayout() != stored) database.save(stored, updated)
             result
         }
         publish(prior, updated)
@@ -299,7 +312,7 @@ class HomeApplication : Application() {
 
     fun change(transform: (HomeState) -> HomeState): HomeState = synchronized(lock) {
         val before = load()
-        val updated = transform(before)
+        val updated = transform(before).launcherLayout()
         val next = if (updated.workspace !== before.workspace) updated.clearMissingStackSelections() else updated
         if (before != next) {
             database.save(before, next)
@@ -312,7 +325,16 @@ class HomeApplication : Application() {
         current.value = after
         val old = before.workspace
         val active = after.workspace
-        if (before.mode != after.mode) scope.launch { restoreMissingWidgets(after) }
+        val oldPrimary = before.primaryLayout().workspace
+        val activePrimary = after.primaryLayout().workspace
+        if (before.iosHome != after.iosHome) {
+            appDock?.let { dock -> mainExecutor.execute { dock.close() } }
+            if (!after.iosHome) {
+                overviewMotion.floatingDockHeight = 0f
+                IosGenieTransition.releaseThreads()
+            }
+        }
+        if (before.layoutKey != after.layoutKey) scope.launch { restoreMissingWidgets(after) }
         if (before.get(Preference.SEARCH) == "4" && after.get(Preference.SEARCH) != "4") {
             scope.launch {
                 runCatching { quickSearchWidgets.unbindIfDisabled() }
@@ -323,10 +345,10 @@ class HomeApplication : Application() {
             releaseRemovedWidgets(before.widgetItems().toList(), after.widgetItems().toList())
             pinnedShortcuts.releaseRemoved(before, after)
         }
-        if (old.items != active.items) notifyTable("favorites")
-        if (old.screens != active.screens || old.screenMetadata != active.screenMetadata) notifyTable("screens")
-        if (before.preferences != after.preferences || old.defaultScreen != active.defaultScreen || old.grid != active.grid) {
-            runCatching { systemPreferences.sync(before, after) }
+        if (oldPrimary.items != activePrimary.items) notifyTable("favorites")
+        if (oldPrimary.screens != activePrimary.screens || oldPrimary.screenMetadata != activePrimary.screenMetadata) notifyTable("screens")
+        if (before.preferences != after.preferences || oldPrimary.defaultScreen != activePrimary.defaultScreen || oldPrimary.grid != activePrimary.grid) {
+            runCatching { systemPreferences.sync(before.primaryLayout(), after.primaryLayout()) }
                 .onFailure { Log.w("OpenHome", "Unable to mirror launcher settings", it) }
         }
     }
@@ -346,11 +368,12 @@ class HomeApplication : Application() {
             .maxOfOrNull { it.widgetId } ?: 0
     }
 
-    internal fun retainOrganizerWidgets(layout: Workspace?) = synchronized(lock) {
+    internal fun retainOrganizerWidgets(snapshot: HomeState?) = synchronized(lock) {
         val previous = undoWidgets
-        undoWidgets = layout?.items.orEmpty()
-            .filter { it.type == ItemType.WIDGET || it.type == ItemType.MAML }
-            .map { it.copy(icon = null) }
+        undoWidgets = snapshot?.widgetItems()
+            ?.map { it.copy(icon = null) }
+            ?.toList()
+            .orEmpty()
         if (previous.isNotEmpty()) releaseRemovedWidgets(previous, undoWidgets)
     }
 
@@ -459,8 +482,9 @@ class HomeApplication : Application() {
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        if (BuildConfig.FLAVOR == "system" && state.value != null && isLauncherTablet()) {
-            edit { systemPreferences.tabletState(it) }
+        if (state.value != null && isLauncherTablet()) {
+            if (BuildConfig.FLAVOR == "system") edit { systemPreferences.tabletState(it) }
+            else if (state.value?.iosHome == true) edit { it.primaryLayout() }
         }
     }
 
@@ -515,7 +539,7 @@ class HomeApplication : Application() {
                     }
                     state.updateLayouts { mode, space ->
                         val restored = space.resolveInstallations(candidates)
-                        if (mode == LAPTOP || mode == "drawer" && !state.enabled(Preference.ADD_TO_HOME)) return@updateLayouts restored
+                        if (mode == LAPTOP || !state.addsNewApps(mode)) return@updateLayouts restored
                         val existing = restored.items.mapNotNull { it.appKey() }.toSet()
                         candidates.filterNot { it.key in existing }.fold(restored) { layout, entry ->
                             layout.add(entry.item().copy(flags = 4), layout.screens.last())
@@ -534,12 +558,13 @@ class HomeApplication : Application() {
                 badgeStore.setCount(packageName, profile, 0, persist = true)
                 if (user == android.os.Process.myUserHandle()) updateProgress(mapOf(packageName to -100))
                 change { state ->
-                    state.updateLayouts { _, space ->
+                    state.updateLayouts { mode, space ->
                         val removed = space.items.filter {
                             it.type != ItemType.PIN_APP && it.profile == profile &&
                                 (it.packageName() == packageName || it.secondPackage() == packageName)
                         }.mapTo(mutableSetOf()) { it.id }
-                        if (removed.isEmpty()) space else space.remove(removed, state.enabled(Preference.FILL))
+                        val compact = mode !in Preference.appearanceLayouts && state.enabled(Preference.FILL)
+                        if (removed.isEmpty()) space else space.remove(removed, compact)
                     }
                 }
             }

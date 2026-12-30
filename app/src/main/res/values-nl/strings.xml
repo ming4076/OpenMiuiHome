@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s verwijderen</string>
     <string name="setting_off">Uit</string>
+    <string name="about">Info</string>
+    <string name="appearance_style">Weergavestijl</string>
+    <string name="ios_home_settings_title">Beginscherm en appbibliotheek</string>
+    <string name="ios_newly_downloaded_apps">Nieuwe appdownloads</string>
+    <string name="ios_add_to_home_screen">Zet op beginscherm</string>
+    <string name="ios_app_library_only">Alleen appbibliotheek</string>
+    <string name="ios_notification_badges">Meldingsbadges</string>
+    <string name="ios_show_in_app_library">Toon in appbibliotheek</string>
+    <string name="ios_home_section">Beginscherm</string>
+    <string name="ios_large_app_icons">Gebruik grote appsymbolen</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Toon aanbevolen en recente apps in Dock</string>
+    <string name="ios_dock_library">Toon appbibliotheek in Dock</string>
+    <string name="ios_search_section">Zoek</string>
+    <string name="ios_show_on_home_screen">Toon op begin­scherm</string>
+    <string name="ios_app_library">Appbibliotheek</string>
+    <string name="ios_app_library_suggestions">Suggesties</string>
+    <string name="ios_app_library_recently_added">Pas toegevoegd</string>
+    <string name="ios_app_library_other">Anders</string>
+    <string name="home_switch_personal_assistant">-1 scherm</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Geen</string>
 </resources>

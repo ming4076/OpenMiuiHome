@@ -44,6 +44,8 @@ data class AppEntry(
     val launcherOrder: Int,
 ) {
     val packageName get() = key.packageName
+    // LauncherActivityInfo may query PackageManager on every read. A new scan replaces the entry.
+    internal val firstInstallTime by lazy { info.firstInstallTime }
     val user get() = info.user
     val userId get() = info.applicationInfo.uid / 100000
     val isDualApp get() = userId == 999
@@ -312,11 +314,15 @@ class AppCatalog(private val context: Context) {
                 val themed = primary?.let { cachedIcon(it, time) }
                     ?: rule?.let { marketIcons.bitmap(it, source.info) }
                     ?: if (background != 0) ThemeIcons.monochrome(context, source.info, background) else null
-                val base = themed ?: ThemeIcons.load(context, source.info, time) ?: source.info.getIcon(density).toIconBitmap()
+                val base = themed ?: ThemeIcons.load(context, source.info, time) ?: ThemeIcons.render(source.info.getIcon(density))
                 if (clone) runCatching { badgeIcon(base, entry.user) }
                     .getOrElse { entry.info.getBadgedIcon(density).toIconBitmap() }
                 else base
-            } else entry.info.getBadgedIcon(density).toIconBitmap()
+            } else {
+                val base = ThemeIcons.render(entry.info.getIcon(density))
+                runCatching { badgeIcon(base, entry.user) }
+                    .getOrElse { entry.info.getBadgedIcon(density).toIconBitmap() }
+            }
             image.also { icons.put(key, it) }
         }.getOrNull()
     }

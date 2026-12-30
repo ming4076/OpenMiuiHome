@@ -40,7 +40,7 @@ class IconSizeProvider : HomeProvider() {
         if (size !in setOf("1x1", "1x2", "2x1", "2x2")) return false
         val product = extras.getString("productId")
         val before = app.load()
-        if (before.simple || before.locked || packages.isEmpty()) return false
+        if (before.simple || before.locked || before.iosHome || packages.isEmpty()) return false
         val eligible = packages.flatMap { name ->
             val items = before.workspace.items.filter { matches(name, it) }
             if (items.all { it.onDesktop }) items else emptyList()
@@ -84,9 +84,10 @@ class IconSizeProvider : HomeProvider() {
             }
             "getIconLocation" -> {
                 if (!trustedCaller()) return null
+                val primary = state.primaryLayout()
                 val locations = hashMapOf<String, Int>()
                 packages.forEach { name ->
-                    val items = state.workspace.items.filter { matches(name, it) }
+                    val items = primary.workspace.items.filter { matches(name, it) }
                     locations[name] = when {
                         state.simple -> 2
                         items.isEmpty() -> 4
@@ -109,7 +110,7 @@ class IconSizeProvider : HomeProvider() {
             }
             "getResourceInUse" -> {
                 if (!trustedCaller()) return null
-                val layouts = state.savedLayouts + (state.mode to state.workspace)
+                val layouts = state.savedLayouts + (state.layoutKey to state.workspace)
                 val data = JSONObject().apply {
                     put("mode", state.mode)
                     put("desktop", resources(layouts["desktop"]))

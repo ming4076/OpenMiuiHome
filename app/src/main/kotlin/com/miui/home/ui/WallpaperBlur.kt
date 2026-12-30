@@ -105,6 +105,16 @@ fun WallpaperBlurLayer(corner: Dp, modifier: Modifier, radiusDp: () -> Float) {
 /** Keep static-wallpaper blur inside the same frame as the icons. */
 @Composable
 internal fun WallpaperSample(source: LayerBackdrop, radiusDp: () -> Float, underlay: () -> Boolean, zoom: () -> Float) {
+    WallpaperSample(source.graphicsLayer, radiusDp, underlay, zoom)
+}
+
+@Composable
+internal fun WallpaperSample(
+    layer: androidx.compose.ui.graphics.layer.GraphicsLayer,
+    radiusDp: () -> Float,
+    underlay: () -> Boolean,
+    zoom: () -> Float,
+) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Spacer(Modifier.fillMaxSize(.25f).graphicsLayer {
             val radius = radiusDp()
@@ -113,7 +123,6 @@ internal fun WallpaperSample(source: LayerBackdrop, radiusDp: () -> Float, under
             scaleY = scaleX
             setHomeBlur(radius * .25f)
         }.drawBehind {
-            val layer = source.graphicsLayer
             if (!layer.isReleased && layer.size.width != 0 && layer.size.height != 0) {
                 scale(size.width / layer.size.width, size.height / layer.size.height, Offset.Zero) {
                     drawLayer(layer)

@@ -295,4 +295,26 @@
     <string name="folder_microsoft">Microsoft</string>
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="setting_off">Mitfija</string>
+    <string name="about">Dwar l-app</string>
+    <string name="appearance_style">Stil tad-dehra</string>
+    <string name="ios_home_settings_title">Skrin prinċipali u librerija tal-apps</string>
+    <string name="ios_newly_downloaded_apps">Apps li għadek kif niżżilt</string>
+    <string name="ios_add_to_home_screen">Żid mal-iskrin prinċipali</string>
+    <string name="ios_app_library_only">Fil-librerija tal-apps biss</string>
+    <string name="ios_notification_badges">Badges tan-notifiki</string>
+    <string name="ios_show_in_app_library">Uri fil-librerija tal-apps</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Uża ikoni kbar għall-apps</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Uri l-apps issuġġeriti u dawk użati dan l-aħħar fid-Dock</string>
+    <string name="ios_dock_library">Uri l-librerija tal-apps fid-Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Uri fuq l-iskrin prinċipali</string>
+    <string name="ios_app_library">Librerija tal-apps</string>
+    <string name="ios_app_library_suggestions">Suġġerimenti</string>
+    <string name="ios_app_library_recently_added">Miżjuda dan l-aħħar</string>
+    <string name="ios_app_library_other">Oħrajn</string>
+    <string name="home_switch_personal_assistant">Skrin -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">L-ebda</string>
 </resources>

@@ -12,7 +12,6 @@ import com.miui.home.model.HomeState
 import com.miui.home.model.appKey
 import org.json.JSONObject
 import com.miui.home.model.ItemType
-import com.miui.home.model.Preference
 import com.miui.home.model.Workspace
 import com.miui.home.model.packageName
 import com.miui.home.model.parsedIntent
@@ -146,7 +145,7 @@ private fun HomeApplication.applyProgress(
             }.mapTo(mutableSetOf()) { it.id }
             resolved.remove(obsolete, false)
         }
-        if (state.locked || state.drawer && !state.enabled(Preference.ADD_TO_HOME)) return@change updatedState
+        if (state.locked || !state.addsNewApps()) return@change updatedState
         var workspace = updatedState.workspace
         for (pkg in accepted) {
             if (pkg !in titles && pkg !in icons) continue

@@ -19,11 +19,22 @@ import androidx.compose.runtime.setValue
 import com.miui.home.HomeApplication
 import com.miui.home.model.Preference
 import com.miui.home.model.isLauncherTablet
+import com.miui.home.theme.ios.IOS_OVERVIEW_DAMPING
+import com.miui.home.theme.ios.IOS_OVERVIEW_RESPONSE
+import com.miui.home.theme.ios.IOS_DECK_STYLE
+import com.miui.home.theme.ios.IOS_DECK_COPLANAR_GAP_DP
+import com.miui.home.theme.ios.IosDeckHome
+import com.miui.home.theme.ios.IOS_GRID_RADIUS_DP
+import com.miui.home.theme.ios.IosGridSwitcher
+import com.miui.home.theme.ios.iosHomeGestureScale
 import com.miui.home.ui.launcherUnit
 
 internal fun HomeApplication.cardRadius(fullscreenRadius: Float, scale: Float): Float {
     if (!isLauncherTablet()) return fullscreenRadius * scale
     val view = launcherWindow?.get()?.decorView
+    if (state.value?.iosHome == true) {
+        return IOS_GRID_RADIUS_DP * (view?.resources ?: resources).displayMetrics.density
+    }
     return 20f * (view?.resources ?: resources).launcherUnit(view?.display?.mode)
 }
 
@@ -33,6 +44,7 @@ internal class OverviewDrag(
     val taskId: Int? = null,
     val initialTasks: List<RecentTask>? = null,
     val rotation: WindowRotation? = null,
+    private val ios: Boolean = false,
 ) {
     val fromHome get() = taskId == null
     var left by mutableFloatStateOf(0f)
@@ -53,21 +65,29 @@ internal class OverviewDrag(
         private set
 
     private var heldAt = -1L
+    var held by mutableStateOf(false)
+        private set
 
     fun hold(elapsed: Long) {
         if (heldAt < 0L) heldAt = elapsed
+        held = true
         prepareCards = true
     }
 
     fun update(current: RectF, screen: Rect, elapsed: Long) {
         if (elapsed >= 90L) prepareCards = true
-        if (heldAt >= 0L) neighborOpacity = ((elapsed - heldAt) / 125f).coerceIn(0f, 1f)
+        if (heldAt >= 0L) {
+            val time = (elapsed - heldAt).coerceAtLeast(0L)
+            neighborOpacity = if (ios) cardFlyIn.progress(time / 1000f).coerceIn(0f, 1f)
+                else (time / 125f).coerceIn(0f, 1f)
+        }
         left = (current.left - screen.left) / screen.width()
         centerY = (current.centerY() - screen.top) / screen.height()
         scale = current.width() / screen.width()
     }
 
     fun pullFromHome(motion: HomeHoldMotion) {
+        held = motion.holding
         scale = motion.scale
         left = motion.left
         centerY = motion.centerY
@@ -80,11 +100,12 @@ internal class OverviewDrag(
 
     fun destination(layout: RecentLayout, screen: Rect, rtl: Boolean): RectF {
         targetPage = layout.firstPage(fromHome, taskCount)
-        val depth = layout.depth(0f, targetPage.toFloat(), taskCount)
+        val page = layout.pageForIndex(targetPage, taskCount)
+        val depth = layout.depth(0f, page, taskCount)
         val multiplier = layout.magnification(depth)
         val width = layout.cardWidth * multiplier
         val height = layout.cardHeight * multiplier
-        val offset = layout.shift(0f, targetPage.toFloat(), depth)
+        val offset = layout.shift(0f, page, depth, taskCount)
         val x = when {
             layout.pad != null -> layout.pad.left(0)
             layout.vertical -> layout.gap
@@ -93,11 +114,16 @@ internal class OverviewDrag(
         val y = when {
             layout.pad != null -> layout.pad.imageTop(0)
             layout.vertical -> layout.top(taskCount) + layout.header
+            layout.iosDeck -> layout.centerY - height / 2f
             else -> layout.centerY + (layout.header * multiplier - height) / 2
         }
         val left = if (rtl) screen.right - x - width else screen.left + x
         val top = screen.top + y
         return RectF(left, top, left + width, top + height)
+    }
+
+    private companion object {
+        val cardFlyIn = SpringMotion(.845, .30)
     }
 }
 
@@ -109,6 +135,9 @@ internal class OverviewMotion(private val app: HomeApplication) {
     fun tasksChanged() { taskRevision++ }
 
     var drag by mutableStateOf<OverviewDrag?>(null)
+    var beginDeckHome: ((Float) -> IosDeckHome?)? = null
+    var deckHome by mutableStateOf<IosDeckHome?>(null)
+    var floatingDockHeight by mutableFloatStateOf(0f)
     var rotation by mutableStateOf<WindowRotation?>(null)
         private set
     var dock by mutableStateOf<WindowDock?>(null)
@@ -122,6 +151,8 @@ internal class OverviewMotion(private val app: HomeApplication) {
         private set
     var inline by mutableStateOf(false)
         private set
+    var exitingToHome by mutableStateOf(false)
+        private set
     var sourceId: Int? = null
         private set
     var initialPage = 0
@@ -131,7 +162,8 @@ internal class OverviewMotion(private val app: HomeApplication) {
         if (inline || height == 0) return
         // Start composing the adjacent cards off-screen while the finger
         // still controls only the workspace. Reveal them on the hold edge.
-        val preview = drag ?: OverviewDrag().also {
+        val ios = app.state.value?.iosHome == true
+        val preview = drag ?: OverviewDrag(ios = ios).also {
             stopHomeAnimation()
             app.transitions.gestures?.prepareOverview()
             drag = it
@@ -139,14 +171,16 @@ internal class OverviewMotion(private val app: HomeApplication) {
         if (!preview.fromHome) return
         touchingHome = true
         val fraction = (distance / height).coerceIn(0f, 1f)
-        homeScale = 1f - minOf(.05f, fraction * .21f)
+        homeScale = if (ios) iosHomeGestureScale(fraction) else 1f - minOf(.05f, fraction * .21f)
         if (!holding && pullMotion == null) return
         val motion = pullMotion ?: run {
             val view = app.launcherWindow?.get()?.decorView
             val resources = view?.resources ?: app.resources
             val unit = resources.launcherUnit(view?.display?.mode)
             val width = view?.width?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
-            HomeHoldMotion(60f * unit / width.coerceAtLeast(1)).also { pullMotion = it }
+            val spacing = if (ios) IOS_DECK_COPLANAR_GAP_DP else 60f
+            HomeHoldMotion(spacing * unit / width.coerceAtLeast(1), ios, grid = ios && app.isLauncherTablet())
+                .also { pullMotion = it }
         }
         if (holding) preview.fraction = fraction
         aimPull(motion, fraction, holding, startX, x)
@@ -222,24 +256,42 @@ internal class OverviewMotion(private val app: HomeApplication) {
     }
 
     fun show(source: OverviewDrag? = null) {
-        stopHomeAnimation()
-        homeScale = 1f
+        deckHome = null
         val pull = drag?.takeIf { source == null && it.fromHome }
+        val startPull = if (pull != null) homePull else 0f
+        val startScale = if (pull != null) homeScale else 1f
+        stopHomeAnimation()
         if (source == null && pull == null) app.transitions.gestures?.prepareOverview()
-        homePull = 0f
+        homePull = startPull
+        homeScale = startScale
         sourceId = source?.taskId
         rotation = source?.rotation
         initialPage = source?.targetPage ?: 0
+        exitingToHome = false
         inline = true
         app.overview.value = true
         app.wallpaperMotion.animateTo(WallpaperMotion.OVERVIEW)
         if (pull != null) {
-            val spring = SpringMotion(.84, .335)
-            val animator = ValueAnimator.ofFloat(0f, .49f)
-            animator.duration = (490 * (app.state.value?.durationScale ?: 1f)).toLong()
+            val ios = app.state.value?.iosHome == true
+            val spring = if (ios) {
+                SpringMotion(IOS_OVERVIEW_DAMPING, IOS_OVERVIEW_RESPONSE)
+            } else {
+                SpringMotion(RecentLayout.VERTICAL_ENTER_DAMPING.toDouble(), .35)
+            }
+            val duration = if (ios) .68f else .56f
+            val animator = ValueAnimator.ofFloat(0f, duration)
+            animator.duration = (duration * 1000f * (app.state.value?.durationScale ?: 1f)).toLong()
             animator.interpolator = LinearInterpolator()
-            animator.addUpdateListener { pull.settling = spring.progress(it.animatedValue as Float) }
+            animator.addUpdateListener {
+                val progress = spring.progress(it.animatedValue as Float)
+                val clamped = progress.coerceIn(0f, 1f)
+                pull.settling = progress
+                homePull = startPull + (1f - startPull) * clamped
+                homeScale = startScale + (1f - startScale) * clamped
+            }
             animator.doOnEnd {
+                homePull = 0f
+                homeScale = 1f
                 if (drag === pull) drag = null
                 homeAnimation = null
             }
@@ -249,13 +301,26 @@ internal class OverviewMotion(private val app: HomeApplication) {
     }
 
     fun close(animateWallpaper: Boolean = true) {
-        if (!inline) return
+        if (!animateWallpaper || deckHome?.destinationHome != true) deckHome = null
+        if (!inline) {
+            if (!animateWallpaper) exitingToHome = false
+            return
+        }
         app.recentsKeyboard.cancel()
         stopHomeAnimation()
         if (drag?.fromHome == true) drag = null
+        exitingToHome = animateWallpaper
         inline = false
         app.overview.value = false
         if (animateWallpaper) app.wallpaperMotion.animateTo(WallpaperMotion.HOME)
+    }
+
+    /** Drop the previous deck before Shell hands the window back to the application. */
+    fun finishTaskLaunch(taskId: Int) {
+        if (inline && app.state.value?.iosHome == true &&
+            app.transitions.motion.openingTask == taskId) {
+            close(animateWallpaper = false)
+        }
     }
 
     fun destination(drag: OverviewDrag, screen: Rect): RectF {
@@ -264,15 +329,19 @@ internal class OverviewMotion(private val app: HomeApplication) {
         val resources = view?.resources ?: app.resources
         val width = screen.width().toFloat()
         val height = screen.height().toFloat()
-        val unit = resources.launcherUnit(display?.mode)
-        val pad = if (app.isLauncherTablet()) {
+        val state = app.state.value
+        val tablet = app.isLauncherTablet()
+        val iosGrid = tablet && state?.iosHome == true
+        val unit = if (iosGrid) resources.displayMetrics.density else resources.launcherUnit(display?.mode)
+        val pad = if (tablet) {
             val insets = view?.rootWindowInsets
-            PadTaskGrid(width, height, unit,
-                insets?.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars())?.top ?: 0,
-                insets?.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())?.bottom ?: 0,
-                drag.taskCount == 1)
+            val status = insets?.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars())?.top ?: 0
+            val navigation = insets?.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())?.bottom ?: 0
+            val ios = if (iosGrid) IosGridSwitcher(width, height, unit, status, floatingDockHeight) else null
+            PadTaskGrid(width, height, unit, status, navigation, drag.taskCount == 1, ios)
         } else null
-        val layout = RecentLayout(app.state.value?.get(Preference.RECENTS), width, height, unit,
+        val recentsStyle = if (state?.iosHome == true && pad == null) IOS_DECK_STYLE else state?.get(Preference.RECENTS)
+        val layout = RecentLayout(recentsStyle, width, height, unit,
             app.navigationActions.options.value.buttons, pad)
         return drag.destination(layout, screen, resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
     }

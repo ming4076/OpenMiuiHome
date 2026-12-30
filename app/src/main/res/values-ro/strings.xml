@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Eliminați %1$s</string>
     <string name="setting_off">Oprit</string>
+    <string name="about">Despre</string>
+    <string name="appearance_style">Stil vizual</string>
+    <string name="ios_home_settings_title">Ecran principal și bibliotecă de aplicații</string>
+    <string name="ios_newly_downloaded_apps">Aplicații nou‑descărcate</string>
+    <string name="ios_add_to_home_screen">Adăugare la ecranul principal</string>
+    <string name="ios_app_library_only">Doar în biblioteca de aplicații</string>
+    <string name="ios_notification_badges">Insigne de notificare</string>
+    <string name="ios_show_in_app_library">Afișare în biblioteca de aplicații</string>
+    <string name="ios_home_section">Ecran principal</string>
+    <string name="ios_large_app_icons">Utilizare pictograme mari aplicații</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Afișare aplicații sugerate și recente în Dock</string>
+    <string name="ios_dock_library">Afișare bibliotecă de aplicații în Dock</string>
+    <string name="ios_search_section">Căutare</string>
+    <string name="ios_show_on_home_screen">Afișare pe ecranul principal</string>
+    <string name="ios_app_library">Bibliotecă de aplicații</string>
+    <string name="ios_app_library_suggestions">Sugestii</string>
+    <string name="ios_app_library_recently_added">Adăugate recent</string>
+    <string name="ios_app_library_other">Altul</string>
+    <string name="home_switch_personal_assistant">-1 ecran</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Niciunul</string>
 </resources>

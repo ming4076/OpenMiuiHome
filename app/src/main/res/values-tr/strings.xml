@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s içeriğini kaldır</string>
     <string name="setting_off">Kapalı</string>
+    <string name="about">Hakkında</string>
+    <string name="appearance_style">Görünüm stili</string>
+    <string name="ios_home_settings_title">Ana Ekran ve Uygulama Arşivi</string>
+    <string name="ios_newly_downloaded_apps">Yeni İndirilen Uygulamalar</string>
+    <string name="ios_add_to_home_screen">Ana Ekrana Ekle</string>
+    <string name="ios_app_library_only">Yalnızca Uygulama Arşivi</string>
+    <string name="ios_notification_badges">Bildirim İşaretleri</string>
+    <string name="ios_show_in_app_library">Uygulama Arşivi’nde Göster</string>
+    <string name="ios_home_section">Ana Ekran</string>
+    <string name="ios_large_app_icons">Büyük Uygulama Simgeleri Kullan</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Önerilen ve Son Kullanılan Uygulamaları Dock’ta Göster</string>
+    <string name="ios_dock_library">Uygulama Arşivi’ni Dock’ta Göster</string>
+    <string name="ios_search_section">Arama</string>
+    <string name="ios_show_on_home_screen">Ana Ekranda Göster</string>
+    <string name="ios_app_library">Uygulama Arşivi</string>
+    <string name="ios_app_library_suggestions">Öneriler</string>
+    <string name="ios_app_library_recently_added">Son Eklenenler</string>
+    <string name="ios_app_library_other">Diğer</string>
+    <string name="home_switch_personal_assistant">-1 ekran</string>
+    <string name="personal_assistant_google">Google Keşfet</string>
+    <string name="personal_assistant_none">Hiçbiri</string>
 </resources>

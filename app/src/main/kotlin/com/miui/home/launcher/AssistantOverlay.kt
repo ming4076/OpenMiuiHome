@@ -27,12 +27,13 @@ internal class AssistantOverlay(launcher: Launcher) :
         get() = launcher.resources.configuration.smallestScreenWidthDp >= 600 && !launcher.isInMultiWindowMode && hasHinge
     private var scrolling = false
     private var pendingSettle = false
+    private var scrollBlur = true
 
     override fun onCall(method: String?, extras: Bundle?) = launcher.assistantWidgets.call(method, extras)
     override fun onInvoke(method: String?, extras: Bundle?) = launcher.assistantWidgets.invoke(method, extras)
 
     override fun onReady() {
-        send { invoke("pa_scroll_blur", null, Bundle().apply { putBoolean("scroll_blur", true) }) }
+        send { invoke("pa_scroll_blur", null, Bundle().apply { putBoolean("scroll_blur", scrollBlur) }) }
     }
 
     override fun onProgress(progress: Float, finished: Boolean) {
@@ -56,7 +57,11 @@ internal class AssistantOverlay(launcher: Launcher) :
         launcher.runOnUiThread { blurMode = Blur.entries.getOrNull(mode) ?: Blur.NONE }
     }
 
-    fun bind() {
+    fun bind(scrollBlur: Boolean = this.scrollBlur) {
+        if (this.scrollBlur != scrollBlur) {
+            this.scrollBlur = scrollBlur
+            if (ready) onReady()
+        }
         if (launcher.checkSelfPermission("miui.personalassistant.ACCESS_PROVIDER") == PackageManager.PERMISSION_GRANTED) {
             connect()
         }
@@ -103,6 +108,10 @@ internal class AssistantOverlay(launcher: Launcher) :
         // Assistant handles its own expanded stack and search before hiding the pane.
         send { onNewIntent(intent) }
         return ready
+    }
+
+    fun openPage() {
+        if (ready && !scrolling && progress == 0f) send { openOverlay(0) }
     }
 
     fun close() {

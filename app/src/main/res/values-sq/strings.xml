@@ -294,4 +294,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Hiq %1$s</string>
     <string name="setting_off">Fikur</string>
+    <string name="about">Rreth aplikacionit</string>
+    <string name="appearance_style">Stili i pamjes</string>
+    <string name="ios_home_settings_title">Ekrani kryesor dhe biblioteka e aplikacioneve</string>
+    <string name="ios_newly_downloaded_apps">Aplikacionet e saposhkarkuara</string>
+    <string name="ios_add_to_home_screen">Shto në ekranin kryesor</string>
+    <string name="ios_app_library_only">Vetëm te biblioteka e aplikacioneve</string>
+    <string name="ios_notification_badges">Shenjat e njoftimeve</string>
+    <string name="ios_show_in_app_library">Shfaq në bibliotekën e aplikacioneve</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Përdor ikona të mëdha të aplikacioneve</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Shfaq aplikacionet e sugjeruara dhe të përdorura së fundmi në Dock</string>
+    <string name="ios_dock_library">Shfaq bibliotekën e aplikacioneve në Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Shfaq në ekranin kryesor</string>
+    <string name="ios_app_library">Biblioteka e aplikacioneve</string>
+    <string name="ios_app_library_suggestions">Sugjerime</string>
+    <string name="ios_app_library_recently_added">Të shtuara së fundmi</string>
+    <string name="ios_app_library_other">Të tjera</string>
+    <string name="home_switch_personal_assistant">Ekran -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Asnjë</string>
 </resources>

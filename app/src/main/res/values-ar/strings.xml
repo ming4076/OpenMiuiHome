@@ -298,4 +298,26 @@
     <string name="stack_remove_title">هل تريد إزالة أداة \"%1$s\"؟</string>
     <string name="stack_remove_summary">لن تؤدي إزالة هذه الأداة إلى حذف أي تطبيقات أو بيانات</string>
     <string name="setting_off">متوقف</string>
+    <string name="about">حول</string>
+    <string name="appearance_style">نمط المظهر</string>
+    <string name="ios_home_settings_title">الشاشة الرئيسية ومكتبة التطبيقات</string>
+    <string name="ios_newly_downloaded_apps">التطبيقات التي تم تنزيلها حديثًا</string>
+    <string name="ios_add_to_home_screen">إضافة إلى الصفحة الرئيسية</string>
+    <string name="ios_app_library_only">مكتبة التطبيقات فقط</string>
+    <string name="ios_notification_badges">شارات الإشعارات</string>
+    <string name="ios_show_in_app_library">إظهار في مكتبة التطبيقات</string>
+    <string name="ios_home_section">الشاشة الرئيسية</string>
+    <string name="ios_large_app_icons">استخدام أيقونات كبيرة للتطبيقات</string>
+    <string name="ios_dock_section">شريط الأيقونات</string>
+    <string name="ios_dock_suggestions">عرض التطبيقات المقترحة والحديثة في شريط الأيقونات</string>
+    <string name="ios_dock_library">إظهار مكتبة التطبيقات في شريط الأيقونات</string>
+    <string name="ios_search_section">بحث</string>
+    <string name="ios_show_on_home_screen">إظهار على الشاشة الرئيسية</string>
+    <string name="ios_app_library">مكتبة التطبيقات</string>
+    <string name="ios_app_library_suggestions">اقتراحات</string>
+    <string name="ios_app_library_recently_added">العناصر المضافة مؤخرًا</string>
+    <string name="ios_app_library_other">أخرى</string>
+    <string name="home_switch_personal_assistant">الشاشة -1</string>
+    <string name="personal_assistant_google">اقتراحات من Google</string>
+    <string name="personal_assistant_none">لا شيء</string>
 </resources>

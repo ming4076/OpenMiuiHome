@@ -302,4 +302,26 @@
     <string name="folder_microsoft">Microsoft</string>
     <string name="grid_dimensions">%1$dསྒྱུར་%2$d</string>
     <string name="setting_off">ཁ་རྒྱོབ།</string>
+    <string name="about">སྐོར།</string>
+    <string name="appearance_style">འཆར་སྟངས།</string>
+    <string name="ios_home_settings_title">ཅོག་ངོས་དང་ཉེར་སྤྱོད་མཛོད།</string>
+    <string name="ios_newly_downloaded_apps">གསར་དུ་ཕབ་ལེན་བྱས་པའི་ཉེར་སྤྱོད།</string>
+    <string name="ios_add_to_home_screen">ཅོག་ངོས་སུ་སྣོན་པ།</string>
+    <string name="ios_app_library_only">ཉེར་སྤྱོད་མཛོད་ཁོ་ན།</string>
+    <string name="ios_notification_badges">བརྡ་ཐོའི་རྟགས།</string>
+    <string name="ios_show_in_app_library">ཉེར་སྤྱོད་མཛོད་དུ་སྟོན་པ།</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">ཉེར་སྤྱོད་ཀྱི་རིས་རྟགས་ཆེན་པོ་སྤྱོད་པ།</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Dock ཏུ་འོས་སྦྱོར་དང་ཉེ་ཆར་སྤྱད་པའི་ཉེར་སྤྱོད་སྟོན་པ།</string>
+    <string name="ios_dock_library">Dock ཏུ་ཉེར་སྤྱོད་མཛོད་སྟོན་པ།</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">ཅོག་ངོས་སུ་སྟོན་པ།</string>
+    <string name="ios_app_library">ཉེར་སྤྱོད་མཛོད།</string>
+    <string name="ios_app_library_suggestions">འོས་སྦྱོར།</string>
+    <string name="ios_app_library_recently_added">ཉེ་ཆར་བསྣན་པ།</string>
+    <string name="ios_app_library_other">གཞན།</string>
+    <string name="home_switch_personal_assistant">ངོས་འཕར་མ་འདེམ་པ།</string>
+    <string name="personal_assistant_google">googleའཚོལ་སྙེག</string>
+    <string name="personal_assistant_none">ངོས་འཕར་མ་ཁ་རྒྱག་པ།</string>
 </resources>

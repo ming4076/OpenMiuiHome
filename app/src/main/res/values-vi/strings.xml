@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Xóa %1$s</string>
     <string name="setting_off">Tắt</string>
+    <string name="about">Giới thiệu</string>
+    <string name="appearance_style">Kiểu giao diện</string>
+    <string name="ios_home_settings_title">Màn hình chính &amp; Thư viện ứng dụng</string>
+    <string name="ios_newly_downloaded_apps">Ứng dụng mới tải về</string>
+    <string name="ios_add_to_home_screen">Thêm vào Màn hình chính</string>
+    <string name="ios_app_library_only">Chỉ Thư viện ứng dụng</string>
+    <string name="ios_notification_badges">Biểu tượng thông báo</string>
+    <string name="ios_show_in_app_library">Trong Thư viện ứng dụng</string>
+    <string name="ios_home_section">Màn hình chính</string>
+    <string name="ios_large_app_icons">Sử dụng biểu tượng ứng dụng lớn</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Hiển thị ứng dụng được gợi ý và gần đây trên Dock</string>
+    <string name="ios_dock_library">Hiển thị Thư viện ứng dụng trong Dock</string>
+    <string name="ios_search_section">Tìm kiếm</string>
+    <string name="ios_show_on_home_screen">Hiển thị trên Màn hình chính</string>
+    <string name="ios_app_library">Thư viện ứng dụng</string>
+    <string name="ios_app_library_suggestions">Gợi ý</string>
+    <string name="ios_app_library_recently_added">Đã thêm gần đây</string>
+    <string name="ios_app_library_other">Khác</string>
+    <string name="home_switch_personal_assistant">Màn hình -1</string>
+    <string name="personal_assistant_google">Google Khám phá</string>
+    <string name="personal_assistant_none">Không</string>
 </resources>

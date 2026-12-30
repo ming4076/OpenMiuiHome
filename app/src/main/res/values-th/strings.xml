@@ -299,4 +299,26 @@
     <string name="stack_remove_title">นำวิดเจ็ต \"%1$s\" ออกหรือไม่</string>
     <string name="stack_remove_summary">การนำวิดเจ็ตนี้ออกจะไม่ลบแอปหรือข้อมูลใดๆ</string>
     <string name="setting_off">ปิด</string>
+    <string name="about">เกี่ยวกับ</string>
+    <string name="appearance_style">รูปแบบการแสดงผล</string>
+    <string name="ios_home_settings_title">หน้าจอโฮมและคลังแอป</string>
+    <string name="ios_newly_downloaded_apps">แอปที่ดาวน์โหลดใหม่</string>
+    <string name="ios_add_to_home_screen">เพิ่มไปยังหน้าจอโฮม</string>
+    <string name="ios_app_library_only">คลังแอปเท่านั้น</string>
+    <string name="ios_notification_badges">ป้ายกำกับการแจ้งเตือน</string>
+    <string name="ios_show_in_app_library">แสดงในคลังแอป</string>
+    <string name="ios_home_section">หน้าจอโฮม</string>
+    <string name="ios_large_app_icons">ใช้ไอคอนขนาดใหญ่</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">แสดงแอปที่แนะนำและแอปที่ใช้ล่าสุดบน Dock</string>
+    <string name="ios_dock_library">แสดงคลังแอปบน Dock</string>
+    <string name="ios_search_section">ค้นหา</string>
+    <string name="ios_show_on_home_screen">แสดงบนหน้าจอโฮม</string>
+    <string name="ios_app_library">คลังแอป</string>
+    <string name="ios_app_library_suggestions">แนะนำ</string>
+    <string name="ios_app_library_recently_added">เพิ่มล่าสุด</string>
+    <string name="ios_app_library_other">อื่นๆ</string>
+    <string name="home_switch_personal_assistant">หน้าจอ -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">ไม่มี</string>
 </resources>

@@ -42,14 +42,23 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.pager.PagerState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.capsule.ContinuousCapsule
+import com.kyant.capsule.ContinuousRoundedRectangle
 import com.kyant.shapes.RoundedRectangle
 import com.miui.home.R
 import com.miui.home.launcher.badgeKey
 import com.miui.home.model.*
+import com.miui.home.theme.ios.IosDockPlatter
+import com.miui.home.theme.ios.IosLibraryDockIcon
+import com.miui.home.theme.ios.IosEditRemoveBadge
+import com.miui.home.theme.ios.IosSearchAndPageIndicator
+import com.miui.home.theme.ios.iosGlassHighlight
+import com.miui.home.theme.ios.iosJiggle
+import com.miui.home.theme.ios.iosLabelOutsets
 import com.miui.home.widget.*
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
@@ -73,6 +82,7 @@ internal fun rememberVisibleChildren(state: HomeState, catalog: Catalog, contain
 fun HomePage(
     ui: Interactions, state: HomeState, catalog: Catalog, page: Long, metrics: Geometry,
     now: LocalDateTime, weather: Weather?, expandedFolder: Long?,
+    folderExpansion: (() -> Float)? = null,
     entrance: (androidx.compose.ui.graphics.GraphicsLayerScope.(Item, Rect) -> Unit)? = null,
 ) {
     val space = state.workspace
@@ -83,7 +93,7 @@ fun HomePage(
         }
     }
     if (state.simple && page == space.quickCallPage) QuickCallActions(ui, space, metrics)
-    if (ui.editing) EmptyCells(items, metrics)
+    if (ui.editing && !metrics.ios) EmptyCells(items, metrics)
     val badges by ui.home.badges.collectAsStateWithLifecycle()
     val downloads by ui.home.downloads.collectAsStateWithLifecycle()
     val badgeEnabled = state.enabled(Preference.BADGES)
@@ -124,8 +134,10 @@ fun HomePage(
             else itemTitle(front, entry)
         } else itemTitle(front, entry)
         val dragging = ui.draggingId
-        val faded = ui.stackPanel?.id == item.id || dragging == item.id || ui.menuAnchor?.id == item.id || expandedFolder == item.id ||
+        val expanded = expandedFolder == item.id
+        val hidden = ui.stackPanel?.id == item.id || dragging == item.id || ui.menuAnchor?.id == item.id ||
             dragging != null && dragging in ui.selected && item.id in ui.selected
+        val faded = hidden || expanded
         val width = (rect.width / metrics.density).dp
         val height = (rect.height / metrics.density).dp
         if (merging) {
@@ -134,7 +146,8 @@ fun HomePage(
                 RoundedRectangle(minOf(width, height) * .30f)))
         }
         val placement = if (item.isStack) rect.translate(-metrics.cellBounds(item).topLeft) else rect
-        val modifier = Modifier.at(placement, metrics).itemBounds(ui, item).graphicsLayer {
+        val jiggle = if (metrics.ios && !faded && resize == null) Modifier.iosJiggle(item) else Modifier
+        val modifier = Modifier.at(placement, metrics).itemBounds(ui, item).then(jiggle).graphicsLayer {
             val motion = ui.home.transitions.motion
             val covered = if (item.isWidget || item.isAppPair) motion.coversWidget(item.id)
                 else item.type == ItemType.APP && motion.coversIcon(entry?.packageName, item.id)
@@ -166,7 +179,7 @@ fun HomePage(
                 AppIcon(entry, width, source.then(tap), item, count, download?.percent)
             }
         }
-        if (showTitle && !faded && resize == null) {
+        if (showTitle && !hidden && (!expanded || folderExpansion != null) && resize == null) {
             val textWidth = metrics.cellWidth * item.spanX - 8f
             val position = Modifier.offset {
                 IntOffset((rect.center.x - textWidth / 2).roundToInt(), (rect.bottom + metrics.labelGap).roundToInt())
@@ -176,17 +189,29 @@ fun HomePage(
                     transformOrigin = TransformOrigin(.5f, (rect.center.y - rect.bottom - metrics.labelGap) / size.height.coerceAtLeast(1f))
                     entrance(item, rect)
                 } else ui.activity.userPresent?.project(this, item.id, center - metrics.cellBounds(item).center.y)
+                if (expanded && folderExpansion != null) alpha *= 1f - folderExpansion()
+                if (metrics.ios && alpha < 1f) outsets = iosLabelOutsets
             }
-            IconLabel(title, metrics.text,
-                position.itemBounds(ui, item, label = true).clickable(interactionSource = null, indication = null) {
-                    ui.open(item)
-                }.semantics { onLongClick { ui.longPress(item); true } }, newInstall = item.isNewInstall)
+            val label = if (expanded) position else position.itemBounds(ui, item, label = true)
+                .clickable(interactionSource = null, indication = null) { ui.open(item) }
+                .semantics { onLongClick { ui.longPress(item); true } }
+            IconLabel(title, metrics.text, label, newInstall = item.isNewInstall)
         }
         if (ui.editing && !faded) {
             // Keep RemoteViews and MAML controls out of the edit-mode pointer stream.
             if (item.isWidget) Box(Modifier.at(rect, metrics)
                 .clickable(interactionSource = null, indication = null) { ui.open(item) })
-            EditHandle(ui, item, rect, metrics)
+            if (metrics.ios) {
+                if (item.isWidget || item.isShortcut) {
+                    IosEditRemoveBadge(
+                        modifier = Modifier.zIndex(1f).offset {
+                            IntOffset((rect.left - 10f * metrics.density).roundToInt(), (rect.top - 10f * metrics.density).roundToInt())
+                        },
+                    ) { ui.requestRemoval(item) }
+                }
+            } else {
+                EditHandle(ui, item, rect, metrics)
+            }
         }
     }
 }
@@ -245,13 +270,18 @@ internal fun WidgetSurface(
     ui: Interactions, item: Item, width: Dp, height: Dp, now: LocalDateTime, weather: Weather?, modifier: Modifier,
     visible: Boolean = true,
 ) {
+    val face = if (ui.geometry.ios && !item.isClock()) {
+        val radius = workspaceRadius(item, width, height)
+        val widgetShape = remember(radius) { ContinuousRoundedRectangle(radius) }
+        modifier.iosGlassHighlight(widgetShape)
+    } else modifier
     when {
-        ui.launcherState.simple && item.isClock() -> SimpleClock(now, weather, modifier, ui.activity::openPackage)
-        item.gadget?.clearButton == true -> MemoryGadget(ui, item, modifier)
-        item.gadget?.searchBar == true -> SearchGadget(ui, item, modifier)
-        item.type == ItemType.SERVICE_DELIVERY -> SuggestionWidget(ui, item, now, weather, modifier)
+        ui.launcherState.simple && item.isClock() -> SimpleClock(now, weather, face, ui.activity::openPackage)
+        item.gadget?.clearButton == true -> MemoryGadget(ui, item, face)
+        item.gadget?.searchBar == true -> SearchGadget(ui, item, face)
+        item.type == ItemType.SERVICE_DELIVERY -> SuggestionWidget(ui, item, now, weather, face)
         item.type == ItemType.MAML || item.gadget?.clockSize != null || item.gadget == Gadget.Theme -> {
-            SystemMamlWidget(ui, item, modifier, pageVisible = visible) { surface, loading ->
+            SystemMamlWidget(ui, item, face, pageVisible = visible) { surface, loading ->
                 if (item.gadget == Gadget.FlipClock) {
                     // Legacy "flip" archives have no MAML scene. Keep the clock's touch target.
                     Spacer(surface.pressScale { ui.open(item) })
@@ -264,10 +294,10 @@ internal fun WidgetSurface(
             val page = if (item.onDesktop) item.cell.screen else {
                 ui.launcherState.workspace.items.firstOrNull { it.id == item.cell.container }?.cell?.screen
             }
-            HostedWidget(item, ui.activity.widgets, width, height, modifier, visible && page == ui.activePage && !ui.editing,
+            HostedWidget(item, ui.activity.widgets, width, height, face, visible && page == ui.activePage && !ui.editing,
                 geometry = ui.geometry)
         }
-        else -> ThemeSurface(ui, item, now, weather, modifier)
+        else -> ThemeSurface(ui, item, now, weather, face)
     }
 }
 
@@ -376,7 +406,11 @@ internal fun EditHandle(ui: Interactions, item: Item, rect: Rect, metrics: Geome
 @Composable
 fun Hotseat(ui: Interactions, state: HomeState, catalog: Catalog, metrics: Geometry, expandedFolder: Long?) {
     val dock = rememberVisibleChildren(state, catalog, HOTSEAT)
+    if (metrics.ios && metrics.iosMetrics?.floatingDock?.empty != true) {
+        IosDockPlatter(metrics)
+    }
     if (metrics.tablet) DesktopDock(ui, metrics, dock.size)
+    if (metrics.libraryIcon) IosLibraryDockIcon(ui, state, catalog, metrics, dock.size)
     if (metrics.divider || metrics.mirror != null) RelayDock(ui, catalog, metrics, dock.size)
     val badges by ui.home.badges.collectAsStateWithLifecycle()
     val downloads by ui.home.downloads.collectAsStateWithLifecycle()
@@ -388,7 +422,8 @@ fun Hotseat(ui: Interactions, state: HomeState, catalog: Catalog, metrics: Geome
             val rect = Rect(cx - size / 2, metrics.dockY - size / 2, cx + size / 2, metrics.dockY + size / 2)
             val side = (size / metrics.density).dp
             val title = itemTitle(item, entry)
-            val modifier = Modifier.at(rect, metrics).itemBounds(ui, item)
+            val jiggle = if (metrics.ios && ui.draggingId != item.id) Modifier.iosJiggle(item) else Modifier
+            val modifier = Modifier.at(rect, metrics).itemBounds(ui, item).then(jiggle)
                 .graphicsLayer {
                     val covered = ui.home.transitions.motion.coversIcon(entry?.packageName, item.id)
                     alpha = if (covered || ui.draggingId == item.id || ui.menuAnchor?.id == item.id || expandedFolder == item.id) 0f else 1f
@@ -402,12 +437,22 @@ fun Hotseat(ui: Interactions, state: HomeState, catalog: Catalog, metrics: Geome
                 .dockDrag(ui.appDock, entry?.takeIf { item.type == ItemType.APP && !item.isAppPair }, cx), item,
                 badge = if (state.enabled(Preference.BADGES) && entry != null) badges[badgeKey(entry.packageName, item.profile)] ?: 0 else 0,
                 progress = downloads[entry?.packageName ?: item.packageName()]?.percent)
+            if (metrics.ios && ui.editing && ui.draggingId != item.id && expandedFolder != item.id && item.isShortcut) {
+                IosEditRemoveBadge(Modifier.offset {
+                    IntOffset((rect.left - 10f * metrics.density).roundToInt(), (rect.top - 10f * metrics.density).roundToInt())
+                }) { ui.requestRemoval(item) }
+            }
         }
     }
 }
 
 @Composable
 fun Indicator(ui: Interactions, state: HomeState, metrics: Geometry, pager: PagerState, pageOffset: Int) {
+    if (metrics.ios) {
+        val homeCount = state.workspace.screens.size + if (ui.showsSparePage) 1 else 0
+        IosSearchAndPageIndicator(ui, state, metrics, pager, pageOffset, homeCount)
+        return
+    }
     var paging by remember { mutableStateOf(false) }
     LaunchedEffect(pager.isScrollInProgress, ui.pagingDrag) {
         if (pager.isScrollInProgress || ui.pagingDrag) paging = true
@@ -513,7 +558,7 @@ fun DragSurface(ui: Interactions, catalog: Catalog) {
     val position = Modifier.offset { IntOffset((drag.center.x - drag.bounds.width / 2).roundToInt(),
         (drag.center.y - drag.bounds.height / 2).roundToInt()) }.graphicsLayer { scaleX = scale; scaleY = scale }
     Box(Modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
-        if (!ui.editing && !item.isFolder) {
+        if (!ui.geometry.ios && !ui.editing && !item.isFolder) {
             val color = if (removing) Color(0xFFEE3D36) else Color.White
             Glass(Modifier.padding(top = 16.dp).size(78.dp, 34.dp), 17.dp, ContinuousCapsule) {
                 Symbol(MiuixIcons.Symbol.Delete, stringResource(if (drag.source == null) R.string.remove else R.string.cancel),

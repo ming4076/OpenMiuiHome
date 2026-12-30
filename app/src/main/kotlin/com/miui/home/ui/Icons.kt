@@ -28,10 +28,12 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import com.kyant.capsule.ContinuousCapsule
+import com.kyant.capsule.ContinuousRoundedRectangle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -81,6 +83,14 @@ import com.miui.home.model.parsedIntent
 import com.miui.home.model.secondPackage
 import com.miui.home.model.horizontalSplit
 import com.miui.home.model.toIconBitmap
+import com.miui.home.theme.ios.IOS_ICON_CORNER_RATIO
+import com.miui.home.theme.ios.IosDesktopGlass
+import com.miui.home.theme.ios.IosFolderIcon
+import com.miui.home.theme.ios.IosGlass
+import com.miui.home.theme.ios.IosIconLabel
+import com.miui.home.theme.ios.IosNotificationBadge
+import com.miui.home.theme.ios.LocalIosAppearance
+import com.miui.home.theme.ios.iosGlassHighlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -129,6 +139,10 @@ fun IconLabel(
     newInstall: Boolean = false,
 ) {
     val font = with(LocalDensity.current) { size.toSp() }
+    if (LocalIosAppearance.current) {
+        IosIconLabel(text, font, modifier, color, newInstall)
+        return
+    }
     val style = TextStyle(shadow = if (color == Color.White) Shadow(Color(0x66000000),
         androidx.compose.ui.geometry.Offset(0f, 1f), 4f) else null)
     if (newInstall) {
@@ -155,6 +169,7 @@ fun AppIcon(
     badge: Int = 0,
     progress: Int? = null,
     dynamic: Boolean = true,
+    badgeAlpha: Float = 1f,
 ) {
     val context = LocalContext.current
     val assets = context.home.apps
@@ -257,17 +272,25 @@ fun AppIcon(
             else -> null
         }
     }.value
-    val corner = if (large == null) size * ICON_BLOOM_RADIUS else workspaceRadius(large, size, size)
-    val shape = remember(corner) { RoundedRectangle(corner) }
+    val ios = LocalIosAppearance.current
+    val corner = if (large == null) size * (if (ios) IOS_ICON_CORNER_RATIO else ICON_BLOOM_RADIUS) else workspaceRadius(large, size, size)
+    val shape = remember(corner, ios) { if (ios) ContinuousRoundedRectangle(corner) else RoundedRectangle(corner) }
     Box(modifier.size(size)) {
         val image = bitmap
+        val fusedIconHighlight = ios && artwork == null && image != null && android.os.Build.VERSION.SDK_INT >= 36
+        // IconImage already fills the continuous path. On API 36+ iOS icons fuse the continuous
+        // SDF coverage and clearEdge vibrant highlight into one shader pass (zero path clip or
+        // RuntimeXfermode dst-read barrier). Unmasked artwork and pre-36 keep the two-pass highlight.
+        val face = if (ios && !fusedIconHighlight) Modifier.fillMaxSize().iosGlassHighlight(shape, clipContent = artwork?.masked == false)
+            else Modifier.fillMaxSize()
         when {
             artwork != null && !artwork.masked -> Image(
-                artwork.image.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                artwork.image.asImageBitmap(), null, face, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
             )
-            image != null -> IconImage(image, corner, Modifier.fillMaxSize(), item != null && LocalWorkspaceMaterial.current.glass)
+            image != null -> IconImage(image, corner, face, !ios && item != null && LocalWorkspaceMaterial.current.glass,
+                iosHighlight = fusedIconHighlight)
             else -> Box(
-                Modifier.fillMaxSize().background(Color.White.copy(alpha = .42f), shape),
+                face.background(Color.White.copy(alpha = .42f), shape),
                 contentAlignment = Alignment.Center
             ) {
                 val first = entry?.title?.firstOrNull() ?: item?.title?.firstOrNull()
@@ -297,10 +320,19 @@ fun AppIcon(
                 if (covered) snap() else tween(350, easing = messageEasing),
                 label = "Badge restore",
             )
-            Badge(badge, size, Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            })
+            if (ios) {
+                IosNotificationBadge(badge, size, Modifier.graphicsLayer {
+                    alpha = badgeAlpha
+                    scaleX = scale
+                    scaleY = scale
+                })
+            } else {
+                Badge(badge, size, Modifier.graphicsLayer {
+                    alpha = badgeAlpha
+                    scaleX = scale
+                    scaleY = scale
+                })
+            }
         }
     }
 }
@@ -326,24 +358,34 @@ half4 main(float2 pos) {
 private val messageEasing = Easing { (.5 - .5 * kotlin.math.cos(kotlin.math.PI * it)).toFloat() }
 
 @Composable
-private fun BoxScope.Badge(count: Int, size: Dp, modifier: Modifier = Modifier) {
+private fun BoxScope.Badge(
+    count: Int,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    bubbleScale: Float? = null,
+    overhangDp: Float = 6f,
+) {
     val density = LocalDensity.current
     val unit = launcherDensity().density
-    // MessageDecorationBox uses launcher units for the minimum diameter and
-    // overhang, but the painter's text padding is in physical pixels.
-    val scale = (size.value * density.density / (60f * unit)).coerceIn(.5f, 1f)
+    // MessageDecorationBox uses launcher units for the 20 dp minimum diameter
+    // and overhang, proportional horizontal padding (0.3 * height), and 2 px vertical padding.
+    val scale = bubbleScale ?: (size.value * density.density / (60f * unit)).coerceIn(.5f, 1f)
     val logical = (scale * unit / density.density).dp
     val pixel = (scale / density.density).dp
-    val diameter = logical * 22
-    Box(Modifier.align(Alignment.TopEnd).offset(logical * 6, logical * -6).then(modifier)
+    val diameter = logical * 20
+    val overhang = logical * overhangDp
+    Box(Modifier.align(Alignment.TopEnd).offset(overhang, -overhang).then(modifier)
         .sizeIn(minWidth = diameter, minHeight = diameter)
         .background(colorResource(R.color.icon_notification_message_bg_color), ContinuousCapsule)
-        .padding(horizontal = pixel * 12, vertical = pixel * 2),
+        .padding(horizontal = diameter * .3f, vertical = pixel * 2),
         contentAlignment = Alignment.Center,
     ) {
+        val fontSize = with(density) { (logical * 12).toSp() }
         Text(if (count > 999) "999+" else count.toString(), color = Color.White,
-            fontSize = with(density) { (logical * 12).toSp() }, fontWeight = FontWeight(350),
-            maxLines = 1, style = TextStyle.Default)
+            fontSize = fontSize, lineHeight = fontSize, fontWeight = FontWeight(350),
+            maxLines = 1, style = TextStyle(
+                platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+            ))
     }
 }
 
@@ -415,6 +457,18 @@ internal class FolderSlots(
 
     fun direct(index: Int) = !small && (index < capacity - 1 || count <= capacity)
 
+    fun exposedCount(): Int = when {
+        small -> 0
+        grouped -> lastSlot.coerceAtLeast(0)
+        else -> visible
+    }
+
+    fun foldZoneBounds(): Rect? {
+        if (!grouped || lastSlot < 0) return null
+        val origin = icon(lastSlot).topLeft
+        return Rect(origin.x, origin.y, origin.x + groupSize, origin.y + groupSize)
+    }
+
     // A 2x2 preview maps the lower-left position to the first cell
     // of the second row in the expanded grid.
     fun previewIndex(index: Int, gridColumns: Int): Int? {
@@ -429,6 +483,16 @@ internal class FolderSlots(
 
     val groupSize get() = side
     val lastSlot get() = minOf(count, capacity) - 1
+
+    // Compose rounds the offset and the icon size separately, then mirrors the placed item.
+    fun placedIcon(index: Int, width: Int, rtl: Boolean): Rect {
+        val icon = icon(index)
+        val size = icon.width.roundToInt()
+        val inset = icon.left.roundToInt()
+        val x = if (rtl) width - inset - size else inset
+        val y = icon.top.roundToInt()
+        return Rect(x.toFloat(), y.toFloat(), (x + size).toFloat(), (y + size).toFloat())
+    }
 
     fun icon(index: Int): Rect {
         val position = index.coerceAtMost(capacity - 1)
@@ -457,6 +521,50 @@ internal fun folderPreview(folder: Item, children: List<Item>, catalog: Catalog,
     }
 }
 
+internal data class FolderBadges(
+    val whole: Int = 0,
+    val exposed: Map<Long, Int> = emptyMap(),
+    val foldZone: Int = 0,
+)
+
+internal fun folderBadges(
+    slots: FolderSlots,
+    preview: List<Item>,
+    children: List<Item>,
+    badges: Map<String, Int>,
+    perApp: Boolean = !slots.small,
+    resolve: (Item) -> Pair<String, Long>?,
+): FolderBadges {
+    if (badges.isEmpty() || children.isEmpty()) return FolderBadges()
+    fun sumUnique(items: Iterable<Item>): Int = items.mapNotNull(resolve)
+        .distinct()
+        .sumOf { (pkg, profile) -> badges[badgeKey(pkg, profile)]?.coerceAtMost(1000) ?: 0 }
+    if (!perApp || slots.small) return FolderBadges(whole = sumUnique(children))
+    val exposedCount = slots.exposedCount().coerceAtMost(preview.size)
+    val exposedItems = preview.take(exposedCount)
+    val exposedIds = exposedItems.mapTo(HashSet(exposedCount)) { it.id }
+    val exposed = buildMap {
+        for (item in exposedItems) {
+            val (pkg, profile) = resolve(item) ?: continue
+            val count = badges[badgeKey(pkg, profile)] ?: 0
+            if (count > 0) put(item.id, count)
+        }
+    }
+    val foldZone = if (slots.grouped) sumUnique(children.filter { it.id !in exposedIds }) else 0
+    return FolderBadges(exposed = exposed, foldZone = foldZone)
+}
+
+internal fun folderBadges(
+    slots: FolderSlots,
+    preview: List<Item>,
+    children: List<Item>,
+    badges: Map<String, Int>,
+    catalog: Catalog,
+    perApp: Boolean = !slots.small,
+): FolderBadges = folderBadges(slots, preview, children, badges, perApp) { item ->
+    catalog.resolve(item)?.let { it.packageName to it.key.profile }
+}
+
 @Composable
 fun FolderIcon(
     folder: Item,
@@ -471,6 +579,11 @@ fun FolderIcon(
     prediction: Boolean? = null,
     onOpen: () -> Unit
 ) {
+    if (metrics.ios && folder.type == ItemType.FOLDER) {
+        val preview = folderPreview(folder, children, catalog, prediction)
+        IosFolderIcon(folder, preview, catalog, width, height, metrics, modifier, interaction, badges, onOpen)
+        return
+    }
     val preview = folderPreview(folder, children, catalog, prediction)
     val density = LocalDensity.current.density
     val slots = remember(folder.type, width, height, children.size, density, metrics.unit, metrics.tablet, metrics.icon) {
@@ -482,29 +595,23 @@ fun FolderIcon(
         DisposableEffect(interaction, folder.id, slots, preview, density, rtl) {
             val positions = buildMap {
                 repeat(slots.visible) { index ->
-                    val icon = slots.icon(index)
-                    val side = icon.width.roundToInt()
-                    val inset = icon.left.roundToInt()
-                    val x = if (rtl) (width.value * density).roundToInt() - inset - side else inset
-                    val y = icon.top.roundToInt()
-                    put(preview[index].id, Rect(x.toFloat(), y.toFloat(), (x + side).toFloat(), (y + side).toFloat()))
+                    put(preview[index].id, slots.placedIcon(index, (width.value * density).roundToInt(), rtl))
                 }
             }
             interaction.folderPreviews[folder.id] = positions
             onDispose { interaction.folderPreviews.remove(folder.id, positions) }
         }
     }
-    val total = remember(children, badges, catalog) {
-        if (badges.isEmpty()) 0 else children.mapNotNull { catalog.resolve(it) }
-            .distinctBy { it.packageName to it.key.profile }
-            .sumOf { badges[badgeKey(it.packageName, it.key.profile)]?.coerceAtMost(1000) ?: 0 }
+    val perAppBadges = !metrics.ios && !slots.small
+    val folderBadges = remember(slots, preview, children, badges, catalog, perAppBadges) {
+        folderBadges(slots, preview, children, badges, catalog, perApp = perAppBadges)
     }
     Box(modifier.size(width, height)) {
         val editing = interaction?.editing == true
         val corner = workspaceRadius(folder, width, height)
         val radius = if (editing) animateDpAsState(corner, spring(.85f, 510f), label = "Folder radius").value
             else corner
-        WorkspaceGlass(Modifier.fillMaxSize().clickable(onClick = onOpen), radius, compactFolder = slots.small) {
+        val folderContent: @Composable BoxScope.() -> Unit = {
             repeat(slots.visible) { index ->
                 val goal = slots.icon(index)
                 val rect = if (editing) animateRectAsState(goal, spring(.85f, 510f), label = "Folder preview").value
@@ -522,6 +629,79 @@ fun FolderIcon(
                 AppIcon(entry, (rect.width / density).dp, action, item)
             }
         }
-        if (total > 0) Badge(total, minOf(60.dp, width, height))
+        if (metrics.ios) {
+            IosDesktopGlass(
+                modifier = Modifier.fillMaxSize(),
+                shape = ContinuousRoundedRectangle(radius),
+                kind = IosGlass.Folder,
+                contentAlignment = Alignment.TopStart,
+                onClick = onOpen,
+                content = folderContent,
+            )
+        } else {
+            WorkspaceGlass(Modifier.fillMaxSize().clickable(onClick = onOpen), radius, compactFolder = slots.small, content = folderContent)
+        }
+        if (folderBadges.whole > 0) {
+            if (metrics.ios) IosNotificationBadge(folderBadges.whole, minOf(60.dp, width, height))
+            else Badge(folderBadges.whole, minOf(60.dp, width, height))
+        } else if (perAppBadges && !editing) {
+            val bubbleScale = metrics.folderBadgeBubbleScale
+            val exposedCount = slots.exposedCount().coerceAtMost(preview.size)
+            for (index in 0 until exposedCount) {
+                val item = preview[index]
+                val count = folderBadges.exposed[item.id] ?: continue
+                key(item.id) {
+                    val rect = slots.icon(index)
+                    val entry = remember(item, catalog) { catalog.resolve(item) }
+                    val motion = interaction?.home?.transitions?.motion
+                    val covered by remember(motion, entry, item.id) {
+                        derivedStateOf { motion?.coversIcon(entry?.packageName, item.id) == true }
+                    }
+                    val pressed by remember(interaction, item.id) {
+                        derivedStateOf { interaction?.pressedId == item.id }
+                    }
+                    val pressScale by animateFloatAsState(
+                        if (pressed) .90f else 1f,
+                        spring(.86f, 760f),
+                        label = "Folder icon badge press",
+                    )
+                    val badgeScale by animateFloatAsState(
+                        if (covered) 0f else 1f,
+                        if (covered) snap() else tween(350, easing = messageEasing),
+                        label = "Folder icon badge restore",
+                    )
+                    Box(Modifier.offset((rect.left / density).dp, (rect.top / density).dp)
+                        .size((rect.width / density).dp, (rect.height / density).dp)
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
+                        }) {
+                        Badge(
+                            count = count,
+                            size = (rect.width / density).dp,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = badgeScale
+                                scaleY = badgeScale
+                            },
+                            bubbleScale = bubbleScale,
+                            overhangDp = 2.5f,
+                        )
+                    }
+                }
+            }
+            if (folderBadges.foldZone > 0) {
+                slots.foldZoneBounds()?.let { foldRect ->
+                    Box(Modifier.offset((foldRect.left / density).dp, (foldRect.top / density).dp)
+                        .size((foldRect.width / density).dp, (foldRect.height / density).dp)) {
+                        Badge(
+                            count = folderBadges.foldZone,
+                            size = (foldRect.width / density).dp,
+                            bubbleScale = bubbleScale,
+                            overhangDp = 2.5f,
+                        )
+                    }
+                }
+            }
+        }
     }
 }

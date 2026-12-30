@@ -285,4 +285,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Menghapus %1$s</string>
     <string name="setting_off">Mati</string>
+    <string name="about">Tentang</string>
+    <string name="appearance_style">Gaya tampilan</string>
+    <string name="ios_home_settings_title">Layar Utama &amp; Perpustakaan App</string>
+    <string name="ios_newly_downloaded_apps">App yang Baru Diunduh</string>
+    <string name="ios_add_to_home_screen">Tambah ke Layar Utama</string>
+    <string name="ios_app_library_only">Hanya Perpustakaan App</string>
+    <string name="ios_notification_badges">Tanda Notifikasi</string>
+    <string name="ios_show_in_app_library">Di Perpustakaan App</string>
+    <string name="ios_home_section">Layar Utama</string>
+    <string name="ios_large_app_icons">Gunakan Ikon App Besar</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Tampilkan Saran App &amp; Terbaru di Dock</string>
+    <string name="ios_dock_library">Tampilkan Perpustakaan App di Dock</string>
+    <string name="ios_search_section">Cari</string>
+    <string name="ios_show_on_home_screen">Tampilkan di Layar Utama</string>
+    <string name="ios_app_library">Perpustakaan App</string>
+    <string name="ios_app_library_suggestions">Saran</string>
+    <string name="ios_app_library_recently_added">Baru Ditambahkan</string>
+    <string name="ios_app_library_other">Lainnya</string>
+    <string name="home_switch_personal_assistant">Layar -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Tidak ada</string>
 </resources>

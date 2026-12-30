@@ -69,7 +69,7 @@ fun HomeState.withHiddenIcons(values: Set<String>, catalog: Catalog): HomeState 
     }.mapTo(mutableSetOf()) { it.id }
     var layout = workspace.remove(removed, enabled(Preference.FILL))
     val restored = old - values
-    if (restored.isNotEmpty() && (!drawer || enabled(Preference.ADD_TO_HOME))) {
+    if (restored.isNotEmpty() && addsNewApps()) {
         val present = layout.items.mapNotNullTo(mutableSetOf()) { it.appKey() }
         for (entry in catalog.entries) {
             if (entry.key.key in restored && present.add(entry.key)) {
@@ -89,7 +89,7 @@ internal fun HomeState.syncGameSpace(catalog: Catalog): HomeState {
     var next = workspace
     var prefs = preferences
     for ((profile, games) in catalog.storedGames) {
-        val key = "stored_games_${mode}_$profile"
+        val key = "stored_games_${layoutKey}_$profile"
         val prior = entries(key)
         val visible = catalog.entries.filter { it.key.profile == profile && it.key.key !in hidden }
         val alias = visible.firstOrNull { it.key.component.className == GAME_SPACE_ALIAS }
@@ -104,7 +104,7 @@ internal fun HomeState.syncGameSpace(catalog: Catalog): HomeState {
             component.packageName in games || component.className == GAME_SPACE_ALIAS && alias == null
         }.mapTo(mutableSetOf()) { it.id }
         next = next.remove(removed, enabled(Preference.FILL))
-        if (!drawer || enabled(Preference.ADD_TO_HOME)) {
+        if (addsNewApps()) {
             val present = next.items.mapNotNullTo(mutableSetOf()) { it.appKey() }
             val restored = visible.filter { it.packageName in prior && it.packageName !in games }
                 .sortedBy { it.launcherOrder }

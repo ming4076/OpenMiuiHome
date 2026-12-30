@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s हटाएं</string>
     <string name="setting_off">बंद</string>
+    <string name="about">परिचय</string>
+    <string name="appearance_style">दिखावट की शैली</string>
+    <string name="ios_home_settings_title">होम स्क्रीन और ऐप लाइब्रेरी</string>
+    <string name="ios_newly_downloaded_apps">नए डाउनलोड किए गए ऐप्स</string>
+    <string name="ios_add_to_home_screen">होम स्क्रीन पर जोड़ें</string>
+    <string name="ios_app_library_only">केवल ऐप लाइब्रेरी</string>
+    <string name="ios_notification_badges">सूचना बैज</string>
+    <string name="ios_show_in_app_library">ऐप लाइब्रेरी में दिखाएँ</string>
+    <string name="ios_home_section">होम स्क्रीन</string>
+    <string name="ios_large_app_icons">बड़े ऐप आइकॉन इस्तेमाल करें</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Dock में सुझाए गए और हालिया ऐप्स दिखाएँ</string>
+    <string name="ios_dock_library">Dock में ऐप लाइब्रेरी में दिखाएँ</string>
+    <string name="ios_search_section">खोजें</string>
+    <string name="ios_show_on_home_screen">होम स्क्रीन पर दिखाएँ</string>
+    <string name="ios_app_library">ऐप लाइब्रेरी</string>
+    <string name="ios_app_library_suggestions">सुझाव</string>
+    <string name="ios_app_library_recently_added">हाल ही में जोड़े गए</string>
+    <string name="ios_app_library_other">अन्य</string>
+    <string name="home_switch_personal_assistant">-1 स्क्रीन</string>
+    <string name="personal_assistant_google">Google डिस्कवर</string>
+    <string name="personal_assistant_none">कुछ भी नहीं</string>
 </resources>

@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s silin</string>
     <string name="setting_off">Sönülü</string>
+    <string name="about">Haqqında</string>
+    <string name="appearance_style">Görünüş tərzi</string>
+    <string name="ios_home_settings_title">Əsas ekran və tətbiq kitabxanası</string>
+    <string name="ios_newly_downloaded_apps">Yeni endirilmiş tətbiqlər</string>
+    <string name="ios_add_to_home_screen">Əsas ekrana əlavə et</string>
+    <string name="ios_app_library_only">Yalnız tətbiq kitabxanası</string>
+    <string name="ios_notification_badges">Bildiriş nişanları</string>
+    <string name="ios_show_in_app_library">Tətbiq kitabxanasında göstər</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Böyük tətbiq ikonlarından istifadə et</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Təklif edilən və son istifadə olunan tətbiqləri Dock-da göstər</string>
+    <string name="ios_dock_library">Tətbiq kitabxanasını Dock-da göstər</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Əsas ekranda göstər</string>
+    <string name="ios_app_library">Tətbiq kitabxanası</string>
+    <string name="ios_app_library_suggestions">Təkliflər</string>
+    <string name="ios_app_library_recently_added">Son əlavə olunanlar</string>
+    <string name="ios_app_library_other">Digər</string>
+    <string name="home_switch_personal_assistant">-1 ekran</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Yoxdur</string>
 </resources>

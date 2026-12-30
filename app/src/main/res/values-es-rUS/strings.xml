@@ -289,4 +289,26 @@
     <string name="stack_remove_member">Quitar %1$s</string>
     <string name="stack_remove_summary">Quitar este widget no eliminará ninguna app ni datos</string>
     <string name="setting_off">Desactivado</string>
+    <string name="about">Acerca de</string>
+    <string name="appearance_style">Estilo visual</string>
+    <string name="ios_home_settings_title">Pantalla de Inicio y biblioteca de apps</string>
+    <string name="ios_newly_downloaded_apps">Apps recién descargadas</string>
+    <string name="ios_add_to_home_screen">Agregar a pantalla de inicio</string>
+    <string name="ios_app_library_only">Sólo biblioteca de apps</string>
+    <string name="ios_notification_badges">Contadores de notificaciones</string>
+    <string name="ios_show_in_app_library">Mostrar en la biblioteca de apps</string>
+    <string name="ios_home_section">Pantalla de inicio</string>
+    <string name="ios_large_app_icons">Usar íconos grandes de apps</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Mostrar apps recientes y sugerencias en el Dock</string>
+    <string name="ios_dock_library">Mostrar biblioteca de apps en el Dock</string>
+    <string name="ios_search_section">Buscar</string>
+    <string name="ios_show_on_home_screen">Mostrar en pantalla de inicio</string>
+    <string name="ios_app_library">Biblioteca de apps</string>
+    <string name="ios_app_library_suggestions">Sugeridas</string>
+    <string name="ios_app_library_recently_added">Recientes</string>
+    <string name="ios_app_library_other">Otros</string>
+    <string name="home_switch_personal_assistant">Pantalla -1</string>
+    <string name="personal_assistant_google">Google Descubre</string>
+    <string name="personal_assistant_none">Ninguno</string>
 </resources>

@@ -293,4 +293,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s-ის ამოშლა</string>
     <string name="setting_off">გამორთვა</string>
+    <string name="about">აპის შესახებ</string>
+    <string name="appearance_style">გარეგნობის სტილი</string>
+    <string name="ios_home_settings_title">მთავარი ეკრანი და აპების ბიბლიოთეკა</string>
+    <string name="ios_newly_downloaded_apps">ახლახან ჩამოტვირთული აპები</string>
+    <string name="ios_add_to_home_screen">მთავარ ეკრანზე დამატება</string>
+    <string name="ios_app_library_only">მხოლოდ აპების ბიბლიოთეკაში</string>
+    <string name="ios_notification_badges">შეტყობინებების ნიშნები</string>
+    <string name="ios_show_in_app_library">აპების ბიბლიოთეკაში ჩვენება</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">აპების დიდი ხატულების გამოყენება</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">შემოთავაზებული და ბოლოს გამოყენებული აპების ჩვენება Dock-ზე</string>
+    <string name="ios_dock_library">აპების ბიბლიოთეკის ჩვენება Dock-ზე</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">მთავარ ეკრანზე ჩვენება</string>
+    <string name="ios_app_library">აპების ბიბლიოთეკა</string>
+    <string name="ios_app_library_suggestions">შემოთავაზებები</string>
+    <string name="ios_app_library_recently_added">ახლახან დამატებული</string>
+    <string name="ios_app_library_other">სხვა</string>
+    <string name="home_switch_personal_assistant">-1 ეკრანი</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">არცერთი</string>
 </resources>

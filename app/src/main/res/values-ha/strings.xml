@@ -295,4 +295,26 @@
     <string name="folder_microsoft">Microsoft</string>
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="setting_off">Kashe</string>
+    <string name="about">Game da manhajar</string>
+    <string name="appearance_style">Salon kamanni</string>
+    <string name="ios_home_settings_title">Allon farko da ɗakin karatu na manhajoji</string>
+    <string name="ios_newly_downloaded_apps">Sabbin manhajojin da aka sauke</string>
+    <string name="ios_add_to_home_screen">Ƙara zuwa allon farko</string>
+    <string name="ios_app_library_only">Ɗakin karatu na manhajoji kawai</string>
+    <string name="ios_notification_badges">Alamomin sanarwa</string>
+    <string name="ios_show_in_app_library">Nuna a ɗakin karatu na manhajoji</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Yi amfani da manyan gumakan manhajoji</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Nuna manhajojin da aka ba da shawara da waɗanda aka yi amfani da su kwanan nan a Dock</string>
+    <string name="ios_dock_library">Nuna ɗakin karatu na manhajoji a Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Nuna a allon farko</string>
+    <string name="ios_app_library">Ɗakin karatu na manhajoji</string>
+    <string name="ios_app_library_suggestions">Shawarwari</string>
+    <string name="ios_app_library_recently_added">Waɗanda aka ƙara kwanan nan</string>
+    <string name="ios_app_library_other">Sauran</string>
+    <string name="home_switch_personal_assistant">-1 allo</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Babu</string>
 </resources>

@@ -288,4 +288,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">הסרה של %1$s</string>
     <string name="setting_off">מושבת</string>
+    <string name="about">מידע</string>
+    <string name="appearance_style">סגנון תצוגה</string>
+    <string name="ios_home_settings_title">מסך הבית וספריית היישומים</string>
+    <string name="ios_newly_downloaded_apps">יישומים שהורדו לאחרונה</string>
+    <string name="ios_add_to_home_screen">הוספה למסך הבית</string>
+    <string name="ios_app_library_only">ספריית היישומים בלבד</string>
+    <string name="ios_notification_badges">תגי עדכונים</string>
+    <string name="ios_show_in_app_library">הצגה בספריית היישומים</string>
+    <string name="ios_home_section">מסך הבית</string>
+    <string name="ios_large_app_icons">שימוש באייקונים גדולים של יישומים</string>
+    <string name="ios_dock_section">‏Dock</string>
+    <string name="ios_dock_suggestions">הצגת יישומים מומלצים ויישומים אחרונים ב-Dock</string>
+    <string name="ios_dock_library">הצגת ספריית היישומים ב-Dock</string>
+    <string name="ios_search_section">חיפוש</string>
+    <string name="ios_show_on_home_screen">הצגה במסך הבית</string>
+    <string name="ios_app_library">ספריית היישומים</string>
+    <string name="ios_app_library_suggestions">הצעות</string>
+    <string name="ios_app_library_recently_added">נוספו לאחרונה</string>
+    <string name="ios_app_library_other">אחרים</string>
+    <string name="home_switch_personal_assistant">-1 מסך</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">ללא</string>
 </resources>

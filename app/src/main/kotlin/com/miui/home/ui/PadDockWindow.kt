@@ -39,6 +39,7 @@ import java.lang.reflect.Proxy
 import kotlin.math.roundToInt
 
 internal fun Geometry.dockPlate(count: Int): Rect {
+    iosMetrics?.floatingDock?.let { return it.forCount(count).rect }
     val height = dockIcon(count) * 1.35f
     val edge = minOf(12f * unit, size.width * .025f)
     val left = (dockX(dockStartIndex, count) - height / 2).coerceAtLeast(edge)
@@ -46,7 +47,7 @@ internal fun Geometry.dockPlate(count: Int): Rect {
     return Rect(left, dockY - height / 2, right, dockY + height / 2)
 }
 
-/** Shell type 2997 can sit above an app without taking focus away from its window. */
+/** Type 2997 passes input through outside the Dock. Only the modal library takes focus. */
 internal class PadDockWindow(private val activity: Launcher, private val owner: LifecycleOwner = activity) {
     val view = ComposeView(activity)
     private val manager = activity.windowManager
@@ -54,13 +55,16 @@ internal class PadDockWindow(private val activity: Launcher, private val owner: 
     private val touch = android.graphics.Rect()
     private var listener: Any? = null
     private var attached = false
+    var libraryVisible = false
+        private set
+    private val passThrough = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
 
     @Suppress("DEPRECATION")
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.MATCH_PARENT, 1, 2997,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+        passThrough or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR or
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT,
     ).apply {
         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
@@ -103,18 +107,32 @@ internal class PadDockWindow(private val activity: Launcher, private val owner: 
         }.onFailure { Log.d("HomeDesktop", "Using the launcher dock: ${it.javaClass.simpleName}") }.getOrDefault(false)
     }
 
-    fun update(metrics: Geometry, count: Int, offset: Float = 0f) {
+    fun update(metrics: Geometry, count: Int, offset: Float = 0f, library: Boolean = libraryVisible) {
         val rect = metrics.dockPlate(count)
-        val height = if (metrics.laptop) (metrics.dockHeight + metrics.unit * 110f).roundToInt()
-            else (metrics.size.height - rect.top + 36f * metrics.unit).roundToInt()
-        val top = (rect.top - metrics.size.height + height + offset).roundToInt().coerceIn(0, height)
-        val left = rect.left.roundToInt()
-        val right = rect.right.roundToInt()
-        if (touch.left == left && touch.right == right && touch.top == top && touch.bottom == height) return
+        val height = when {
+            library -> metrics.size.height
+            metrics.laptop -> (metrics.dockHeight + metrics.unit * 110f).roundToInt()
+            else -> (metrics.size.height - rect.top + 36f * metrics.unit).roundToInt()
+        }
+        val top = if (library) 0 else (rect.top - metrics.size.height + height + offset).roundToInt().coerceIn(0, height)
+        val left = if (library) 0 else rect.left.roundToInt()
+        val right = if (library) metrics.size.width else rect.right.roundToInt()
+        if (library == libraryVisible && touch.left == left && touch.right == right &&
+            touch.top == top && touch.bottom == height) return
         touch.set(left, top, right, height)
         region.set(touch)
-        if (params.height != height) {
-            params.height = height
+        val windowHeight = if (library) WindowManager.LayoutParams.MATCH_PARENT else height
+        if (params.height != windowHeight || library != libraryVisible) {
+            if (library != libraryVisible) {
+                libraryVisible = library
+                // Both sizes are bottom-aligned. WindowManager would otherwise fly the old
+                // short buffer up to the new window origin before drawing the first pod.
+                params.setCanPlayMoveAnimation(false)
+                params.flags = if (library) params.flags and passThrough.inv() else params.flags or passThrough
+                params.softInputMode = if (library) WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING
+                    else WindowManager.LayoutParams.SOFT_INPUT_ADJUST_UNSPECIFIED
+            }
+            params.height = windowHeight
             if (attached) manager.updateViewLayout(view, params)
         }
         view.requestLayout()

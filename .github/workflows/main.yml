@@ -19,6 +19,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Check out latest Glasmio source
+        uses: actions/checkout@v7
+        with:
+          repository: NEORUAA/Glasmio
+          path: .glasmio-ci
+          persist-credentials: false
+      - name: Place Glasmio beside the app checkout
+        run: mv "$GITHUB_WORKSPACE/.glasmio-ci" "$GITHUB_WORKSPACE/../Glasmio"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -28,10 +36,10 @@ jobs:
           cmdline-tools-version: 15859902
           packages: platform-tools
       - name: Install Android SDK
-        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
+        run: sdkmanager "platforms;android-37.1" "platforms;android-37.2" "build-tools;37.0.0" "ndk;27.1.12297006" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v6
       - name: Test and build
-        run: ./gradlew :app:testSystemDebugUnitTest :app:compileStandaloneDebugKotlin :app:assembleSystemRelease
+        run: ./gradlew -Pglasmio.source=true :app:testSystemDebugUnitTest :app:compileStandaloneDebugKotlin :app:assembleSystemRelease
       - name: Sign and verify system APK
         id: sign
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

@@ -297,4 +297,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$s ကို ဖယ်ရှားရန်</string>
     <string name="setting_off">ပိတ်ရန်</string>
+    <string name="about">အကြောင်း</string>
+    <string name="appearance_style">ပုံပန်းသဏ္ဌာန်</string>
+    <string name="ios_home_settings_title">ပင်မမျက်နှာပြင်နှင့် အက်ပ်စာကြည့်တိုက်</string>
+    <string name="ios_newly_downloaded_apps">အသစ်ဒေါင်းလုဒ်လုပ်ထားသော အက်ပ်များ</string>
+    <string name="ios_add_to_home_screen">ပင်မမျက်နှာပြင်သို့ ထည့်ရန်</string>
+    <string name="ios_app_library_only">အက်ပ်စာကြည့်တိုက်တွင်သာ</string>
+    <string name="ios_notification_badges">အသိပေးချက် အမှတ်အသားများ</string>
+    <string name="ios_show_in_app_library">အက်ပ်စာကြည့်တိုက်တွင် ပြရန်</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">အက်ပ်အိုင်ကွန် အကြီးများ သုံးရန်</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">အကြံပြုထားသော အက်ပ်များနှင့် မကြာသေးမီက သုံးထားသည့် အက်ပ်များကို Dock တွင် ပြရန်</string>
+    <string name="ios_dock_library">အက်ပ်စာကြည့်တိုက်ကို Dock တွင် ပြရန်</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">ပင်မမျက်နှာပြင်ပေါ်တွင် ပြရန်</string>
+    <string name="ios_app_library">အက်ပ်စာကြည့်တိုက်</string>
+    <string name="ios_app_library_suggestions">အကြံပြုချက်များ</string>
+    <string name="ios_app_library_recently_added">မကြာသေးမီက ထည့်ထားသည်များ</string>
+    <string name="ios_app_library_other">အခြား</string>
+    <string name="home_switch_personal_assistant">-၁ မျက်နှာပြင်</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">တစ်ခုမျှမဟုတ်</string>
 </resources>

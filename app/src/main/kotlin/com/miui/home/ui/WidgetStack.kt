@@ -33,6 +33,9 @@ import com.kyant.shapes.RoundedRectangle
 import com.miui.home.R
 import com.miui.home.model.Item
 import com.miui.home.recents.SpringMotion
+import com.miui.home.theme.ios.IosWidgetStack
+import com.miui.home.theme.ios.IOS_STACK_ZOOM_DURATION
+import com.miui.home.theme.ios.iosStackEditorFrame
 import com.miui.home.widget.Weather
 import java.time.LocalDateTime
 import kotlin.math.abs
@@ -58,16 +61,20 @@ internal class StackPanel(val id: Long, editing: Boolean, val captured: Map<Long
         closing = true
     }
 
-    suspend fun play(speed: Float) {
+    suspend fun play(speed: Float, ios: Boolean) {
         val reverse = closing
         val origin = frame
-        val duration = if (reverse) .5f else .58f
+        val duration = if (ios) IOS_STACK_ZOOM_DURATION else if (reverse) .5f else .58f
         val rate = speed * ValueAnimator.getDurationScale()
         do {
             val time = withFrameNanos { it }
             if (closing != reverse) return
             val elapsed = if (rate > 0f) (time - start).coerceAtLeast(0L) / 1_000_000_000f / rate else duration
-            frame = if (reverse) origin.collapse(elapsed) else StackFrame.expand(elapsed)
+            frame = when {
+                ios -> iosStackEditorFrame(origin, elapsed, reverse)
+                reverse -> origin.collapse(elapsed)
+                else -> StackFrame.expand(elapsed)
+            }
         } while (elapsed < duration)
     }
 }
@@ -349,6 +356,10 @@ internal fun WidgetStack(
     ui: Interactions, stack: Item, front: Item, width: Dp, height: Dp,
     now: LocalDateTime, weather: Weather?, modifier: Modifier,
 ) {
+    if (ui.geometry.ios) {
+        IosWidgetStack(ui, stack, front, width, height, now, weather, modifier)
+        return
+    }
     val members = ui.launcherState.workspace.children(stack.id)
     if (ui.stackPanel?.id == stack.id) return
     if (members.size == 1) {

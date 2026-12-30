@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -52,6 +53,11 @@ import com.miui.home.launcher.phonePin
 import com.miui.home.model.isLauncherTablet
 import com.miui.home.model.appKey
 import com.miui.home.recents.HomeTransitions
+import com.miui.home.theme.ios.IosSearchMotion
+import com.miui.home.theme.ios.LibraryIcon
+import com.miui.home.theme.ios.iosDragEdge
+import com.miui.home.theme.ios.iosDragPeek
+import com.miui.home.theme.ios.trackIosSearch
 import com.miui.home.widget.SystemMaml
 import com.miui.home.widget.themePackage
 import androidx.compose.ui.unit.dp
@@ -65,6 +71,7 @@ enum class Panel { NONE, SETTINGS, WIDGETS, PAGES, EFFECTS, DRAWER, SEARCH, SEAR
 
 class DragSource(val entry: AppEntry, val shortcut: ShortcutInfo? = null, val icon: Bitmap? = null) {
     var bounds = Rect.Zero
+    var hitArea: Rect? = null
 }
 
 data class Drag(val item: Item, val pointer: Offset, val grab: Offset, val bounds: Rect, val source: DragSource? = null) {
@@ -127,6 +134,7 @@ class Interactions internal constructor(
     internal val stackContent = mutableMapOf<Long, @androidx.compose.runtime.Composable (StackCard) -> Unit>()
     var selected by mutableStateOf(emptySet<Long>())
     var menu by mutableStateOf<Item?>(null)
+    internal var pendingRemoval by mutableStateOf<Item?>(null)
     internal var pressedId by mutableStateOf<Long?>(null)
     internal var holdingMenu by mutableStateOf(false)
     internal var menuAnchor by mutableStateOf<Item?>(null)
@@ -140,7 +148,7 @@ class Interactions internal constructor(
         private set
     var displacement by mutableStateOf<Map<Long, Cell>>(emptyMap())
     var mergeTarget by mutableStateOf<Long?>(null)
-    fun overRemoveArea(point: Offset): Boolean = point.y < geometry.status + 42f * geometry.density &&
+    fun overRemoveArea(point: Offset): Boolean = !geometry.ios && point.y < geometry.status + 42f * geometry.density &&
         abs(point.x - geometry.size.width / 2f) < 56f * geometry.density
     private var enteredFolderAt: Offset? = null
     val externalIcons = mutableSetOf<DragSource>()
@@ -153,11 +161,16 @@ class Interactions internal constructor(
     val showingDrawer by derivedStateOf { drawerProgress > 0f || panel == Panel.DRAWER }
     var drawerScrolled: () -> Boolean = { false }
     internal var drawerIndex = Rect.Zero
+    var inAppLibrary by mutableStateOf(false)
+    internal var libraryLaunch: LibraryIcon? = null
+    var libraryOverlay by mutableStateOf(false)
+    internal var homeSearch by mutableStateOf<IosSearchMotion?>(null)
     var workOnly by mutableStateOf(false)
     var activePage by androidx.compose.runtime.mutableLongStateOf(1L)
     internal var externalDock = false
     lateinit var geometry: Geometry
-    val inModal get() = stackPanel != null || menu != null || customize != null || panel != Panel.NONE
+    val inModal get() = stackPanel != null || menu != null || pendingRemoval != null || customize != null ||
+        panel != Panel.NONE || libraryOverlay
     val canGoBack get() = drag != null || inModal || folderId != null || editing
     val launcherState get() = requireNotNull(home.state.value).let { state ->
         val apps = if (desktop != null) state.savedLayouts[LAPTOP_APPS] else null
@@ -179,8 +192,19 @@ class Interactions internal constructor(
     }
 
     internal fun addToDesktop(item: Item) {
-        val root = desktop ?: return
         menu = null
+        if (inAppLibrary) {
+            val key = item.appKey() ?: return
+            home.edit(onSaved = { saved ->
+                val page = saved.workspace.items.firstOrNull { it.onDesktop && it.appKey() == key }?.cell?.screen
+                if (page != null) home.openPage.value = page
+            }) { state ->
+                if (state.locked || state.layoutOverride == null || state.workspace.items.any { it.appKey() == key }) state
+                else state.copy(workspace = state.workspace.add(item, state.workspace.screens.last()))
+            }
+            return
+        }
+        val root = desktop ?: return
         val screen = root.activePage
         home.layout { workspace ->
             if (workspace.items.any { it.intent == item.intent && it.profile == item.profile }) {
@@ -223,17 +247,29 @@ class Interactions internal constructor(
             val size = geometry.dockIcon(dock.size)
             val left = (geometry.dockX(index, dock.size) - size / 2f).roundToInt().toFloat()
             val top = (geometry.dockY - size / 2f).roundToInt().toFloat()
-            return Rect(left, top, left + size, top + size)
+            return geometry.mirrorIosBounds(Rect(left, top, left + size, top + size))
         }
         if (!item.onDesktop || item.cell.screen != activePage) return null
         val base = geometry.slotBounds(item, false)
-        val x = base.left.roundToInt() + transitions.pageOrigin - transitions.scrollPixels
+        val x = base.left.roundToInt().toFloat()
         val y = base.top.roundToInt().toFloat()
-        return Rect(x, y, x + base.width.roundToInt(), y + base.height.roundToInt())
+        val slot = geometry.mirrorIosBounds(Rect(x, y, x + base.width.roundToInt(), y + base.height.roundToInt()))
+        return slot.translate(transitions.pageOrigin - transitions.scrollPixels, 0f)
     }
 
     internal fun returnIcon(pkg: String, user: Int, component: android.content.ComponentName?): HomeTransitions.IconTarget? {
-        if (editing || inModal || activity.pickingGrid || activePage < 0) return null
+        if (editing || activity.pickingGrid) return null
+        // A workspace copy (especially the hidden Dock) cannot receive a Library return.
+        if (inAppLibrary) {
+            val icon = libraryLaunch ?: return null
+            val entry = icon.source.entry
+            if (entry.packageName != pkg || entry.userId != user) return null
+            if (component != null && component != entry.key.component &&
+                home.catalog.value.entries.any { it.key.component == component && it.userId == user }) return null
+            val bounds = icon.returnBounds() ?: return null
+            return HomeTransitions.IconTarget(bounds, null, true, entry = entry, libraryIcon = icon) { Offset.Zero }
+        }
+        if (inModal || activePage < 0) return null
         val state = launcherState
         val space = state.workspace
         val catalog = home.catalog.value
@@ -292,7 +328,9 @@ class Interactions internal constructor(
     }
 
     fun homePressed() {
+        libraryOverlay = false
         stackPanel = null
+        pendingRemoval = null
         menu = null
         customize = null
         drag = null
@@ -312,12 +350,14 @@ class Interactions internal constructor(
 
     fun back() {
         when {
+            pendingRemoval != null -> pendingRemoval = null
             resizing != null -> resizing = null
             drag != null -> drag = null
             customize != null -> customize = null
             stackPanel != null -> stackPanel?.close()
             menu != null -> menu = null
             drawerMenu != null -> drawerMenu = null
+            libraryOverlay -> libraryOverlay = false
             panel != Panel.NONE -> panel = Panel.NONE
             folderZone?.finishRename != null -> folderZone?.finishRename?.invoke()
             folderId != null -> folderId = null
@@ -337,6 +377,10 @@ class Interactions internal constructor(
             menu = null
             editing = true
         }
+    }
+
+    fun openWidgetPicker() {
+        if (!activity.assistantWidgets.openPicker()) panel = Panel.WIDGETS
     }
 
     fun select(item: Item) {
@@ -385,6 +429,11 @@ class Interactions internal constructor(
         customize = null
     }
 
+    internal fun requestRemoval(item: Item) {
+        menu = null
+        if (!launcherState.locked) pendingRemoval = item
+    }
+
     fun longPress(item: Item?) {
         if (launcherState.simple && (item != null || com.miui.home.BuildConfig.FLAVOR == "system")) {
             if (item != null && !item.isWidget) haptic()
@@ -406,6 +455,7 @@ class Interactions internal constructor(
         if (launcherState.locked) return
         val rect = source.bounds
         homePressed()
+        menuAnchor = null
         drawerProgress = 0f
         val icon = if (source.shortcut == null) rect else {
             val radius = geometry.icon * .5f
@@ -444,6 +494,7 @@ class Interactions internal constructor(
         val rect = currentBounds(item.id) ?: return
         menu = null
         menuAnchor = null
+        if (geometry.ios && !editing) edit(keepFolder = true)
         drag = Drag(item, current, down - rect.center, rect)
         enteredFolderAt = null
         outsideFolder = false
@@ -587,7 +638,11 @@ class Interactions internal constructor(
     }
 
     fun showSearch() {
-        if (appDock == null) activity.search.open() else activity.search.openFromDock()
+        when {
+            homeSearch != null -> panel = Panel.SEARCH
+            appDock == null -> activity.search.open()
+            else -> activity.search.openFromDock()
+        }
     }
 
     fun searchMenu() {
@@ -624,11 +679,12 @@ class Interactions internal constructor(
         val folder = folderId
         if (folder != null) {
             val zone = folderZone?.takeIf { it.folder == folder } ?: return null
+            if (geometry.ios) return zone.memberAt(point)
             if (!zone.bounds.contains(zone.localPoint(point))) return null
         }
         return launcherState.workspace.items.lastOrNull { item ->
             val current = if (folder != null) item.cell.container == folder
-                else (item.inDock && !editing) || item.onDesktop && item.cell.screen == activePage
+                else (item.inDock && (!editing || geometry.ios)) || item.onDesktop && item.cell.screen == activePage
             current && (currentBounds(item.id)?.contains(point) == true ||
                 labels[item.id]?.takeIf { it.isAttached }?.boundsInRoot()?.contains(point) == true ||
                 item.isStack && item.onDesktop && !editing && geometry.cellBounds(item).contains(point))
@@ -684,9 +740,50 @@ private class DragPager(
     private var destination: Int? = null
     private var origin = pager.currentPage
     private val position get() = pager.currentPage + pager.currentPageOffsetFraction
+    private var edge = 0
+    private var peeking: Job? = null
+    private var peekOffset = 0f
+
+    private fun changeEdge(next: Int) {
+        if (next == edge) return
+        edge = next
+        peeking?.cancel()
+        peeking = null
+        if (peekOffset != 0f) {
+            pager.dispatchRawDelta(-peekOffset)
+            peekOffset = 0f
+        }
+        state.pagingDrag = pointer != null || animation?.isActive == true
+        if (next == 0) return
+        peeking = scope.launch {
+            animation?.join()
+            while (edge == next && state.drag != null && state.folderId == null) {
+                val to = pager.currentPage + next
+                if (to !in firstPage until pager.pageCount) break
+                state.pagingDrag = true
+                val startTime = withFrameNanos { it }
+                do {
+                    val progress = withFrameNanos { (it - startTime) / 1_000_000_000f }
+                    val distance = next * iosDragPeek(progress) * state.geometry.unit
+                    peekOffset += pager.dispatchRawDelta(distance - peekOffset)
+                } while (progress < 1f)
+                peekOffset = 0f
+                state.home.haptics.play(HomeHaptics.Effect.SELECT)
+                scrollTo(to)
+                animation?.join()
+            }
+        }
+    }
 
     fun update(others: List<PointerInputChange>, slop: Float) {
         for (change in others) change.consume()
+        val drag = state.drag
+        if (state.geometry.ios && drag != null) {
+            val side = if (others.isEmpty() && pointer == null && state.folderId == null) {
+                iosDragEdge(drag.pointer.x, state.geometry.size.width.toFloat(), state.geometry.unit)
+            } else 0
+            changeEdge(side * direction.toInt())
+        }
         val active = pointer
         if (active == null) {
             val next = others.firstOrNull { it.pressed } ?: return
@@ -700,14 +797,17 @@ private class DragPager(
             return
         }
         val change = others.firstOrNull { it.id == active }
-        if (change == null || !change.pressed) {
+        if (change == null) {
             settle()
             return
         }
         velocity.addPosition(change.uptimeMillis, change.position)
         val delta = change.position - start
         if (!scrolling) {
-            if (abs(delta.x) <= slop || abs(delta.x) < abs(delta.y)) return
+            if (abs(delta.x) <= slop || abs(delta.x) < abs(delta.y)) {
+                if (!change.pressed) settle()
+                return
+            }
             scrolling = true
             animation?.cancel()
             destination = null
@@ -717,6 +817,7 @@ private class DragPager(
         val remaining = (lastX - change.position.x) * direction
         pager.dispatchRawDelta(remaining.coerceIn((firstPage - position) * width, (maxPage - position) * width))
         lastX = change.position.x
+        if (!change.pressed) settle()
     }
 
     private fun settle() {
@@ -728,6 +829,10 @@ private class DragPager(
         scrolling = false
         val speed = -direction * velocity.calculateVelocity().x
         val to = dragPageTarget(origin, position, speed / state.geometry.density, firstPage, pager.pageCount - 1)
+        scrollTo(to)
+    }
+
+    private fun scrollTo(to: Int) {
         destination = to
         animation = scope.launch {
             try {
@@ -741,9 +846,14 @@ private class DragPager(
         }
     }
 
-    fun dropPage(): Long {
+    fun finish() {
+        changeEdge(0)
         if (pointer != null) settle()
-        val page = destination ?: return state.activePage
+    }
+
+    fun dropPage(): Long {
+        finish()
+        val page = destination ?: if (state.geometry.ios) pager.currentPage else return state.activePage
         val space = state.launcherState.workspace
         return space.screens.getOrNull(page - firstPage) ?: space.nextScreen
     }
@@ -779,20 +889,30 @@ fun Modifier.homeGestures(
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val start = down.position
-        if (state.drawerEditing) return@awaitEachGesture
+        if (state.drawerEditing || state.homeSearch != null && state.panel == Panel.SEARCH) {
+            return@awaitEachGesture
+        }
         val inDrawer = state.showingDrawer || state.panel == Panel.SEARCH
+        val library = state.inAppLibrary
         if (inDrawer && state.launcherState.laptop) return@awaitEachGesture
         if (inDrawer && state.drawerIndex.contains(start)) return@awaitEachGesture
-        val source = if (inDrawer || state.menu != null) state.externalIcons.lastOrNull { it.bounds.contains(start) } else null
+        val source = if (inDrawer || library || state.menu != null) state.externalIcons.lastOrNull {
+            (it.hitArea ?: it.bounds).contains(start) && (state.menu == null || it.shortcut != null)
+        } else null
+        if (library && source == null) return@awaitEachGesture
         val shortcut = source?.shortcut != null
         if (state.folderZone?.finishRename != null || state.menu != null && !shortcut) return@awaitEachGesture
-        if (state.inModal && !inDrawer && !shortcut || state.activePage < 0 || state.drawerMenu != null) return@awaitEachGesture
-        val corner = if (inDrawer || shortcut) null else state.cornerAt(start)
+        // A Dock presentation owns the pointer, but its app icons still use the workspace
+        // long-press and external drag path, just like the last library page.
+        val libraryIcon = library && state.libraryOverlay && source != null
+        if (state.inModal && !inDrawer && !shortcut && !libraryIcon ||
+            state.activePage < 0 || state.drawerMenu != null) return@awaitEachGesture
+        val corner = if (inDrawer || library || shortcut) null else state.cornerAt(start)
         if (corner != null) {
             resizeItem(state, corner, down, direction)
             return@awaitEachGesture
         }
-        val item = if (inDrawer || shortcut) null else state.hit(start)
+        val item = if (inDrawer || library || shortcut) null else state.hit(start)
         val closingFolder = item?.takeIf {
             it.isFolder && state.folderId == null && state.folderZone != null && !pager.isScrollInProgress
         }
@@ -802,12 +922,17 @@ fun Modifier.homeGestures(
             (metrics.search == "1" || state.home.quickSearchWidgets.binding.value?.info?.provider?.packageName ==
                 com.miui.home.widget.GOOGLE_SEARCH)
         val assistant = state.activity.assistant
-        val canOpenAssistant = firstPage == 0 && state.activity.primary && assistant.ready &&
+        val atAssistantEdge = if (metrics.ios) firstPage == 1 && pager.currentPage == firstPage
+            else firstPage == 0 && !pager.canScrollBackward
+        val canOpenAssistant = atAssistantEdge && state.activity.primary && assistant.ready &&
             state.launcherState.enabled(Preference.ASSISTANT) && !state.canGoBack && !state.showingDrawer &&
-            !state.home.overview.value && !pager.canScrollBackward && !pager.isScrollInProgress &&
+            !state.home.overview.value && !pager.isScrollInProgress &&
             start.y < metrics.size.height - metrics.navigation
         var assistantDrag = false
-        if (state.editing && (start.y > metrics.size.height * .84f || start.y < metrics.status + 68.dp.toPx())) {
+        if (state.editing && !metrics.ios && (start.y > metrics.size.height * .84f || start.y < metrics.status + 68.dp.toPx())) {
+            return@awaitEachGesture
+        }
+        if (metrics.ios && state.editing && start.y < (metrics.iosMetrics?.firstIconTop ?: metrics.top) - 12f * metrics.unit) {
             return@awaitEachGesture
         }
         var zoom = 1f
@@ -820,6 +945,8 @@ fun Modifier.homeGestures(
         val configured = viewConfiguration.longPressTimeoutMillis
         val timeout = when {
             shortcut || searchBar -> configured
+            metrics.ios && state.editing && item != null -> 100L
+            metrics.ios -> 500L
             item == null && source == null -> maxOf(600L, configured)
             else -> maxOf(300L, configured)
         }
@@ -857,7 +984,7 @@ fun Modifier.homeGestures(
             state.pressedId = null
         }
         if (assistantDrag) {
-            val initial = if (assistant.overlap) .5f else 0f
+            val initial = if (!metrics.ios && assistant.overlap) .5f else 0f
             try {
                 while (!released) {
                     val distance = (point.x - start.x) * direction - assistantSlop
@@ -875,7 +1002,7 @@ fun Modifier.homeGestures(
             return@awaitEachGesture
         }
         if (multi) {
-            if (inDrawer || shortcut || state.folderId != null || state.desktop != null || state.launcherState.simple ||
+            if (metrics.ios || inDrawer || shortcut || state.folderId != null || state.desktop != null || state.launcherState.simple ||
                 state.activity.isInMultiWindowMode || state.home.overview.value || assistant.active) return@awaitEachGesture
             val editing = state.editing
             var maximum = 1f
@@ -913,7 +1040,7 @@ fun Modifier.homeGestures(
             }
             return@awaitEachGesture
         }
-        if (!moved && released && !inDrawer && !shortcut &&
+        if (!moved && released && !inDrawer && !library && !shortcut &&
             currentEvent.motionEvent?.actionMasked == MotionEvent.ACTION_UP) {
             val last = currentEvent.changes.firstOrNull { it.id == down.id }
             // FolderCling.handleTapBlank ignores the unused padding of a
@@ -935,6 +1062,7 @@ fun Modifier.homeGestures(
                 return@awaitEachGesture
             }
         }
+        // A pan that crosses touch slop before the editing lift delay belongs to the pager.
         if (finished == null && !released) {
             if (searchBar) {
                 state.searchMenu()
@@ -945,7 +1073,7 @@ fun Modifier.homeGestures(
                 return@awaitEachGesture
             }
             if (shortcut) state.haptic()
-            else if (inDrawer) {
+            else if (inDrawer || library) {
                 if (source == null) return@awaitEachGesture
                 state.showDrawerMenu(source)
                 state.haptic()
@@ -965,12 +1093,21 @@ fun Modifier.homeGestures(
                     val others = event.changes.filterNot { it.id == down.id }
                     displaced = displaced || (point - start).getDistance() > slop * 1.4f
                     if (state.drag == null && (displaced || others.any { it.pressed })) {
-                        if (source != null) state.beginExternalDrag(source, start, point)
+                        if (source != null) {
+                            state.beginExternalDrag(source, start, point)
+                            if (library && state.drag != null) {
+                                val last = state.launcherState.workspace.screens.lastIndex
+                                pager.requestScrollToPage(last + firstPage)
+                            }
+                        }
                         else if (item != null) state.beginDrag(item, start, point)
                     }
-                    if (state.drag != null && state.folderId == null) pageDrag.update(others, slop)
                     state.dragTo(point)
+                    if (state.drag != null && state.folderId == null) pageDrag.update(others, slop)
                     if (!change.pressed) {
+                        // A cancelled Compose stream can end in a synthetic, unpressed change.
+                        val action = event.motionEvent?.actionMasked
+                        if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_POINTER_UP) break
                         released = true
                         val page = pageDrag.dropPage()
                         if (displaced || page != originalPage) state.drop(page)
@@ -978,6 +1115,7 @@ fun Modifier.homeGestures(
                     }
                 }
             } finally {
+                pageDrag.finish()
                 if (!released && state.menu == item) state.menu = null
                 state.holdingMenu = false
                 state.drag = null
@@ -985,6 +1123,8 @@ fun Modifier.homeGestures(
                 state.displacement = emptyMap()
                 state.mergeTarget = null
             }
+        } else if (library) {
+            return@awaitEachGesture
         } else if (inDrawer || shortcut) {
             if (state.panel == Panel.SEARCH || !vertical || state.drawerScrolled() ||
                 point.y <= start.y && state.drawerProgress >= 1f) return@awaitEachGesture
@@ -1002,6 +1142,13 @@ fun Modifier.homeGestures(
                 swipe.settle(state, released)
             }
         } else if (moved && !state.editing && state.folderId == null && !item.isHostedWidget()) {
+            val search = state.homeSearch
+            if (search != null && vertical && start.y >= metrics.status) {
+                if (point.y > start.y && start.y < metrics.size.height - metrics.navigation && !state.home.overview.value) {
+                    trackIosSearch(down, search, metrics.unit) { state.showSearch() }
+                }
+                return@awaitEachGesture
+            }
             if (vertical || horizontal && start.x < 48.dp.toPx()) {
                 val canPullShade = vertical && state.activity.display?.displayId == android.view.Display.DEFAULT_DISPLAY &&
                     (state.launcherState.simple || state.launcherState.get(Preference.DOWN) == "notification_bar") &&
@@ -1039,7 +1186,7 @@ fun Modifier.homeGestures(
             }
         } else if (!moved && released && item == null && state.folderId == null && !state.editing) {
             if (down.uptimeMillis - lastTap < viewConfiguration.doubleTapTimeoutMillis &&
-                (start - lastPoint).getDistance() < 36.dp.toPx() && state.launcherState.enabled(Preference.DOUBLE_TAP)
+                (start - lastPoint).getDistance() < 36.dp.toPx() && !metrics.ios && state.launcherState.enabled(Preference.DOUBLE_TAP)
             ) {
                 state.activity.lockScreen()
                 lastTap = 0L

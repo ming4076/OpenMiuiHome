@@ -68,7 +68,7 @@ class LauncherProvider : ContentProvider() {
         val current = app.load()
         if (target.table == "packages") {
             val rows = MatrixCursor(arrayOf("packageName", "profileId"))
-            current.workspace.items.mapNotNull { item -> item.packageName()?.let { it to item.profile } }
+            current.primaryLayout().workspace.items.mapNotNull { item -> item.packageName()?.let { it to item.profile } }
                 .distinct().forEach { rows.addRow(arrayOf<Any>(it.first, it.second)) }
             return rows
         }

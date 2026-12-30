@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Noņemt: %1$s</string>
     <string name="setting_off">Izsl.</string>
+    <string name="about">Par lietotni</string>
+    <string name="appearance_style">Izskats</string>
+    <string name="ios_home_settings_title">Sākuma ekrāns un lietotņu bibliotēka</string>
+    <string name="ios_newly_downloaded_apps">Tikko lejupielādētās lietotnes</string>
+    <string name="ios_add_to_home_screen">Pievienot sākuma ekrānam</string>
+    <string name="ios_app_library_only">Tikai lietotņu bibliotēkā</string>
+    <string name="ios_notification_badges">Paziņojumu emblēmas</string>
+    <string name="ios_show_in_app_library">Rādīt lietotņu bibliotēkā</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Izmantot lielas lietotņu ikonas</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Rādīt ieteiktās un nesen lietotās lietotnes joslā Dock</string>
+    <string name="ios_dock_library">Rādīt lietotņu bibliotēku joslā Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Rādīt sākuma ekrānā</string>
+    <string name="ios_app_library">Lietotņu bibliotēka</string>
+    <string name="ios_app_library_suggestions">Ieteikumi</string>
+    <string name="ios_app_library_recently_added">Nesen pievienotās</string>
+    <string name="ios_app_library_other">Citas</string>
+    <string name="home_switch_personal_assistant">-1 ekrāns</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Nav</string>
 </resources>

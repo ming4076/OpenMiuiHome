@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Ondoa %1$s</string>
     <string name="setting_off">Zima</string>
+    <string name="about">Kuhusu</string>
+    <string name="appearance_style">Mwonekano</string>
+    <string name="ios_home_settings_title">Skrini ya kwanza na maktaba ya programu</string>
+    <string name="ios_newly_downloaded_apps">Programu mpya ulizopakua</string>
+    <string name="ios_add_to_home_screen">Ongeza kwenye Skrini ya kwanza</string>
+    <string name="ios_app_library_only">Kwenye maktaba ya programu pekee</string>
+    <string name="ios_notification_badges">Beji za arifa</string>
+    <string name="ios_show_in_app_library">Onyesha kwenye maktaba ya programu</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">Tumia aikoni kubwa za programu</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Onyesha programu zilizopendekezwa na zilizotumiwa hivi karibuni kwenye Dock</string>
+    <string name="ios_dock_library">Onyesha maktaba ya programu kwenye Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">Onyesha kwenye Skrini ya kwanza</string>
+    <string name="ios_app_library">Maktaba ya programu</string>
+    <string name="ios_app_library_suggestions">Mapendekezo</string>
+    <string name="ios_app_library_recently_added">Zilizoongezwa hivi karibuni</string>
+    <string name="ios_app_library_other">Nyingine</string>
+    <string name="home_switch_personal_assistant">Skrini -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Hakuna</string>
 </resources>

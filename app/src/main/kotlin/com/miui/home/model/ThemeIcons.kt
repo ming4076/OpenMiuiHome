@@ -10,6 +10,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -89,8 +93,210 @@ internal object ThemeIcons {
         val component = info.componentName
         val drawable = getIcon?.invoke(null, context, component.packageName, component.className,
             info.activityInfo.iconResource, info.applicationInfo, false) as? Drawable
-        drawable?.toIconBitmap()
+        drawable?.let { render(it, normalize = false) }
     }.getOrNull()
+
+    // Matches HyperOS IconCustomizer default theme ratios (62.2dp / 67dp and 47.9dp / 67dp).
+    private const val REGULAR_CONTENT_RATIO = 62.2f / 67f
+    private const val IRREGULAR_CONTENT_RATIO = 47.9f / 67f
+    private const val EDGE_ALPHA_THRESHOLD = 144
+    private const val REGULAR_EDGE_ALPHA = 50
+    private const val OPAQUE_FRAME_ALPHA = 240
+    private const val ICON_STROKE_COLOR = 0x19000000
+
+    internal data class ContentBounds(val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        val width get() = right - left + 1
+        val height get() = bottom - top + 1
+    }
+
+    internal fun measureContentBounds(pixels: IntArray, width: Int, height: Int): ContentBounds? {
+        if (width <= 0 || height <= 0 || pixels.size < width * height) return null
+        fun rowOpaque(y: Int): Boolean {
+            val offset = y * width
+            for (x in 0 until width) if ((pixels[offset + x] ushr 24) > EDGE_ALPHA_THRESHOLD) return true
+            return false
+        }
+        fun colOpaque(x: Int): Boolean {
+            for (y in 0 until height) if ((pixels[y * width + x] ushr 24) > EDGE_ALPHA_THRESHOLD) return true
+            return false
+        }
+        val top = (0 until height).firstOrNull(::rowOpaque) ?: return null
+        val bottom = (height - 1 downTo top).firstOrNull(::rowOpaque) ?: return null
+        val left = (0 until width).firstOrNull(::colOpaque) ?: return null
+        val right = (width - 1 downTo left).firstOrNull(::colOpaque) ?: return null
+        return ContentBounds(left, top, right, bottom)
+    }
+
+    internal fun isRegularShape(pixels: IntArray, width: Int, bounds: ContentBounds): Boolean {
+        val w = bounds.width.toFloat()
+        val h = bounds.height.toFloat()
+        if (w < h * 0.8f || h < w * 0.8f) return false
+        val xStart = bounds.left + (bounds.right - bounds.left) * 2 / 7
+        val xEnd = bounds.left + (bounds.right - bounds.left) * 5 / 7
+        val topRow = bounds.top * width
+        val bottomRow = bounds.bottom * width
+        for (x in xStart until xEnd) {
+            if ((pixels[topRow + x] ushr 24) < REGULAR_EDGE_ALPHA ||
+                (pixels[bottomRow + x] ushr 24) < REGULAR_EDGE_ALPHA) return false
+        }
+        val yStart = bounds.top + (bounds.bottom - bounds.top) * 2 / 7
+        val yEnd = bounds.top + (bounds.bottom - bounds.top) * 5 / 7
+        for (y in yStart until yEnd) {
+            val row = y * width
+            if ((pixels[row + bounds.left] ushr 24) < REGULAR_EDGE_ALPHA ||
+                (pixels[row + bounds.right] ushr 24) < REGULAR_EDGE_ALPHA) return false
+        }
+        return true
+    }
+
+    internal fun hasOpaqueFrame(pixels: IntArray, width: Int, height: Int): Boolean {
+        if (width <= 0 || height <= 0 || pixels.size < width * height) return false
+        val xStart = width * 2 / 7
+        val xEnd = width * 5 / 7
+        val bottomRow = (height - 1) * width
+        for (x in xStart until xEnd) {
+            if ((pixels[x] ushr 24) < OPAQUE_FRAME_ALPHA ||
+                (pixels[bottomRow + x] ushr 24) < OPAQUE_FRAME_ALPHA) return false
+        }
+        val yStart = height * 2 / 7
+        val yEnd = height * 5 / 7
+        for (y in yStart until yEnd) {
+            val row = y * width
+            if ((pixels[row] ushr 24) < OPAQUE_FRAME_ALPHA ||
+                (pixels[row + width - 1] ushr 24) < OPAQUE_FRAME_ALPHA) return false
+        }
+        return true
+    }
+
+    internal fun contentScaleRatio(
+        targetSize: Int,
+        sourceWidth: Int,
+        sourceHeight: Int,
+        bounds: ContentBounds,
+        regular: Boolean,
+        fullMask: Boolean = true,
+    ): Float {
+        val contentWidth = minOf(sourceWidth, bounds.width).toFloat().coerceAtLeast(1f)
+        val contentHeight = minOf(sourceHeight, bounds.height).toFloat().coerceAtLeast(1f)
+        val box = when {
+            !regular -> targetSize * IRREGULAR_CONTENT_RATIO
+            fullMask -> targetSize.toFloat()
+            else -> targetSize * REGULAR_CONTENT_RATIO
+        }
+        return minOf(box / contentWidth, box / contentHeight)
+    }
+
+    // HyperOS default ConfigIconMask from /system/media/theme/default/icons/transform_config.xml.
+    private fun hyperMaskPath(size: Float): Path {
+        val s = size / 100f
+        return Path().apply {
+            moveTo(0f, 42.7f * s)
+            cubicTo(0f, 27.7f * s, 0f, 20.3f * s, 2.9f * s, 14.6f * s)
+            cubicTo(5.5f * s, 9.5f * s, 9.5f * s, 5.5f * s, 14.6f * s, 2.9f * s)
+            cubicTo(20.3f * s, 0f, 27.7f * s, 0f, 42.7f * s, 0f)
+            lineTo(57.3f * s, 0f)
+            cubicTo(72.3f * s, 0f, 79.7f * s, 0f, 85.4f * s, 2.9f * s)
+            cubicTo(90.5f * s, 5.5f * s, 94.5f * s, 9.5f * s, 97.1f * s, 14.6f * s)
+            cubicTo(100f * s, 20.3f * s, 100f * s, 27.7f * s, 100f * s, 42.7f * s)
+            lineTo(100f * s, 57.3f * s)
+            cubicTo(100f * s, 72.3f * s, 100f * s, 79.7f * s, 97.1f * s, 85.4f * s)
+            cubicTo(94.5f * s, 90.5f * s, 90.5f * s, 94.5f * s, 85.4f * s, 97.1f * s)
+            cubicTo(79.7f * s, 100f * s, 72.3f * s, 100f * s, 57.3f * s, 100f * s)
+            lineTo(42.7f * s, 100f * s)
+            cubicTo(27.7f * s, 100f * s, 20.3f * s, 100f * s, 14.6f * s, 97.1f * s)
+            cubicTo(9.5f * s, 94.5f * s, 5.5f * s, 90.5f * s, 2.9f * s, 85.4f * s)
+            cubicTo(0f, 79.7f * s, 0f, 72.3f * s, 0f, 57.3f * s)
+            close()
+        }
+    }
+
+    private fun renderAdaptive(background: Drawable?, foreground: Drawable?, size: Int): Bitmap {
+        val bitmap = createBitmap(size, size)
+        val canvas = Canvas(bitmap)
+        val extra = (size * AdaptiveIconDrawable.getExtraInsetFraction()).toInt()
+        val expanded = Rect(-extra, -extra, size + extra, size + extra)
+        fun drawLayer(layer: Drawable?) {
+            if (layer == null) return
+            val saved = layer.copyBounds()
+            layer.bounds = expanded
+            layer.draw(canvas)
+            layer.bounds = saved
+        }
+        drawLayer(background)
+        drawLayer(foreground)
+        return bitmap
+    }
+
+    // Mirror IconCustomizer.composeIconForDefaultIcon: scale irregular/no-background artwork
+    // inside a white ConfigIconMask backplate with a 1px hairline stroke.
+    private fun composeDefaultIcon(source: Bitmap, size: Int): Bitmap {
+        val readable = if (source.config == Bitmap.Config.ARGB_8888) source
+        else source.copy(Bitmap.Config.ARGB_8888, false) ?: source
+        val sw = readable.width
+        val sh = readable.height
+        val pixels = IntArray(sw * sh)
+        readable.getPixels(pixels, 0, sw, 0, 0, sw, sh)
+        val bounds = measureContentBounds(pixels, sw, sh)
+        val scale = if (bounds != null) {
+            val regular = isRegularShape(pixels, sw, bounds)
+            contentScaleRatio(size, sw, sh, bounds, regular, fullMask = true)
+        } else {
+            minOf(size.toFloat() / sw.coerceAtLeast(1), size.toFloat() / sh.coerceAtLeast(1))
+        }
+        val centerX = if (bounds != null) (bounds.left + bounds.right + 1) * 0.5f else sw * 0.5f
+        val centerY = if (bounds != null) (bounds.top + bounds.bottom + 1) * 0.5f else sh * 0.5f
+        val drawLeft = size * 0.5f - centerX * scale
+        val drawTop = size * 0.5f - centerY * scale
+        val drawRight = drawLeft + sw * scale
+        val drawBottom = drawTop + sh * scale
+
+        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            color = Color.WHITE
+        }
+        val srcIn = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        }
+        val mask = hyperMaskPath(size.toFloat())
+        val content = createBitmap(size, size)
+        Canvas(content).apply {
+            drawPath(mask, white)
+            drawBitmap(readable, null, android.graphics.RectF(drawLeft, drawTop, drawRight, drawBottom), srcIn)
+        }
+        val result = createBitmap(size, size)
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = ICON_STROKE_COLOR
+            strokeWidth = 1f
+        }
+        val strokeMask = hyperMaskPath((size - 1).coerceAtLeast(1).toFloat())
+        Canvas(result).apply {
+            drawPath(mask, white)
+            drawBitmap(content, 0f, 0f, null)
+            save()
+            translate(0.5f, 0.5f)
+            drawPath(strokeMask, stroke)
+            restore()
+        }
+        content.recycle()
+        if (readable !== source) readable.recycle()
+        return result
+    }
+
+    fun render(drawable: Drawable, normalize: Boolean = true): Bitmap {
+        if (hasCustomIcons) return drawable.toIconBitmap()
+        val size = maxOf(drawable.intrinsicWidth, drawable.intrinsicHeight).coerceIn(144, 256)
+        if (drawable is AdaptiveIconDrawable) {
+            val rendered = renderAdaptive(drawable.background, drawable.foreground, size)
+            val pixels = IntArray(size * size)
+            rendered.getPixels(pixels, 0, size, 0, 0, size, size)
+            if (hasOpaqueFrame(pixels, size, size)) return rendered
+            return composeDefaultIcon(rendered, size).also { rendered.recycle() }
+        }
+        val raw = drawable.toIconBitmap()
+        if (!normalize) return raw
+        return composeDefaultIcon(raw, size).also { if (it !== raw) raw.recycle() }
+    }
 
     fun load(context: Context, info: LauncherActivityInfo, time: LocalDateTime?): Bitmap? {
         // Let IconCustomizer resolve component, package and fallback artwork under the
@@ -118,7 +324,7 @@ internal object ThemeIcons {
             }
             if (layers.size >= 2) {
                 val foreground = LayerDrawable(layers.drop(1).toTypedArray())
-                return AdaptiveIconDrawable(layers.first(), foreground).toIconBitmap()
+                return renderAdaptive(layers.first(), foreground, 256)
             }
         }
         frameworkIcon(context, info)?.let { return it }

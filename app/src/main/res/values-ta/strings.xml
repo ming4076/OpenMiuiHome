@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">%1$sஐ அகற்று</string>
     <string name="setting_off">ஆஃப்</string>
+    <string name="about">அறிமுகம்</string>
+    <string name="appearance_style">தோற்றப் பாணி</string>
+    <string name="ios_home_settings_title">முகப்புத் திரை &amp; செயலி லைப்ரரி</string>
+    <string name="ios_newly_downloaded_apps">புதிதாகப் பதிவிறக்கப்பட்ட செயலிகள்</string>
+    <string name="ios_add_to_home_screen">முகப்புத் திரையில் சேர்</string>
+    <string name="ios_app_library_only">செயலி லைப்ரரி மட்டும்</string>
+    <string name="ios_notification_badges">அறிவிப்பு பேட்ஜ்கள்</string>
+    <string name="ios_show_in_app_library">செயலி லைப்ரரியில் காட்டு</string>
+    <string name="ios_home_section">முகப்புத் திரை</string>
+    <string name="ios_large_app_icons">செயலிகளின் பெரிய ஐகான்களைப் பயன்படுத்து</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">பரிந்துரைக்கப்பட்ட மற்றும் சமீபத்திய செயலிகளை Dockஇல் காட்டு</string>
+    <string name="ios_dock_library">Dockஇல் செயலி லைப்ரரியைக் காட்டு</string>
+    <string name="ios_search_section">தேடுக</string>
+    <string name="ios_show_on_home_screen">முகப்புத் திரையில் காட்டு</string>
+    <string name="ios_app_library">செயலி லைப்ரரி</string>
+    <string name="ios_app_library_suggestions">பரிந்துரைகள்</string>
+    <string name="ios_app_library_recently_added">சமீபத்தில் சேர்க்கப்பட்டவை</string>
+    <string name="ios_app_library_other">மற்றது</string>
+    <string name="home_switch_personal_assistant">-1 திரை</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">ஒன்றுமில்லை</string>
 </resources>

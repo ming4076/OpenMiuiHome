@@ -47,6 +47,7 @@ import com.kyant.shapes.RoundedRectangle
 import com.miui.home.R
 import com.miui.home.recents.supportsFreeform
 import com.miui.home.model.*
+import com.miui.home.theme.ios.IosShortcutMenu
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,6 +72,10 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ShortcutMenu(ui: Interactions, item: Item, catalog: Catalog) {
+    if (ui.geometry.ios) {
+        IosShortcutMenu(ui, item, catalog)
+        return
+    }
     val metrics = ui.geometry
     val rect = remember(ui, item.id, metrics.size) { ui.currentBounds(item.id) } ?: return
     val entry = remember(catalog, item) { catalog.resolve(item) }

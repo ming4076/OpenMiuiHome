@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Odstranit položku %1$s</string>
     <string name="setting_off">Vypnuto</string>
+    <string name="about">O aplikaci</string>
+    <string name="appearance_style">Styl vzhledu</string>
+    <string name="ios_home_settings_title">Plocha a knihovna aplikací</string>
+    <string name="ios_newly_downloaded_apps">Nově stažené aplikace</string>
+    <string name="ios_add_to_home_screen">Přidat na plochu</string>
+    <string name="ios_app_library_only">Ponechat jen v knihovně aplikací</string>
+    <string name="ios_notification_badges">Oznamovací odznaky</string>
+    <string name="ios_show_in_app_library">Zobrazovat v knihovně aplikací</string>
+    <string name="ios_home_section">Plocha</string>
+    <string name="ios_large_app_icons">Použít velké ikony aplikací</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Zobrazit v Docku doporučené a poslední aplikace</string>
+    <string name="ios_dock_library">Zobrazit knihovnu aplikací v Docku</string>
+    <string name="ios_search_section">Hledat</string>
+    <string name="ios_show_on_home_screen">Zobrazovat na ploše</string>
+    <string name="ios_app_library">Knihovna aplikací</string>
+    <string name="ios_app_library_suggestions">Návrhy</string>
+    <string name="ios_app_library_recently_added">Naposledy přidáno</string>
+    <string name="ios_app_library_other">Ostatní</string>
+    <string name="home_switch_personal_assistant">-1 obrazovka</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Žádné</string>
 </resources>

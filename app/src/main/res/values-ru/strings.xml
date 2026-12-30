@@ -296,4 +296,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Удалить \"%1$s\"</string>
     <string name="setting_off">Откл.</string>
+    <string name="about">О приложении</string>
+    <string name="appearance_style">Стиль оформления</string>
+    <string name="ios_home_settings_title">Экран «Домой» и библиотека приложений</string>
+    <string name="ios_newly_downloaded_apps">Недавно загруженные приложения</string>
+    <string name="ios_add_to_home_screen">Также на экране «Домой»</string>
+    <string name="ios_app_library_only">Только в библиотеке приложений</string>
+    <string name="ios_notification_badges">Значки уведомлений</string>
+    <string name="ios_show_in_app_library">В библиотеке приложений</string>
+    <string name="ios_home_section">Экран «Домой»</string>
+    <string name="ios_large_app_icons">Крупные значки приложений</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Недавние и предложенные приложения в Dock</string>
+    <string name="ios_dock_library">Показ библиотеки приложений в Dock</string>
+    <string name="ios_search_section">Поиск</string>
+    <string name="ios_show_on_home_screen">На экране «Домой»</string>
+    <string name="ios_app_library">Библиотека приложений</string>
+    <string name="ios_app_library_suggestions">Предложения</string>
+    <string name="ios_app_library_recently_added">Недавно добавленные</string>
+    <string name="ios_app_library_other">Другое</string>
+    <string name="home_switch_personal_assistant">-1 экран</string>
+    <string name="personal_assistant_google">Рекомендации Google</string>
+    <string name="personal_assistant_none">Нет</string>
 </resources>

@@ -42,6 +42,7 @@ import com.miui.home.model.secondPackage
 import com.miui.home.model.horizontalSplit
 import com.miui.home.ui.HomeScreen
 import com.miui.home.ui.HomeTheme
+import com.miui.home.theme.ios.restoreIosGestureBarIfNeeded
 import com.miui.home.widget.WidgetController
 import com.miui.home.widget.AssistantWidgets
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,8 @@ open class Launcher : ComponentActivity() {
         private set
     var classicPickerEvents by mutableIntStateOf(0)
     var editEvents by mutableIntStateOf(0)
+        private set
+    var focusLostEvents by mutableIntStateOf(0)
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -148,7 +151,12 @@ open class Launcher : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) userPresent?.show()
+        if (hasFocus) {
+            if (primary && home.state.value?.iosHome != true) restoreIosGestureBarIfNeeded(window)
+            userPresent?.show()
+        } else {
+            focusLostEvents++
+        }
     }
 
     override fun onAttachedToWindow() {
@@ -347,6 +355,7 @@ open class Launcher : ComponentActivity() {
             } else if (event.actionMasked == MotionEvent.ACTION_UP) {
                 returningIcon = null
                 val item = home.state.value?.workspace?.items?.firstOrNull { it.id == hit.itemId }
+                    ?: hit.entry?.item()
                 if (item != null && !home.overview.value &&
                     (hit.widget == null || home.transitions.returning?.reopenWidget(item.id) == true)) {
                     // The window and the icon can cross the pointer during a tap.

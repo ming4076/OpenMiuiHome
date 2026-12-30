@@ -280,4 +280,26 @@
     <string name="stack_remove_title">Remover widget \"%1$s\"?</string>
     <string name="stack_remove_summary">A remoção deste widget não eliminará nenhuma aplicação nem dados</string>
     <string name="setting_off">Desligado</string>
+    <string name="about">Sobre</string>
+    <string name="appearance_style">Estilo visual</string>
+    <string name="ios_home_settings_title">Ecrã principal e biblioteca de aplicações</string>
+    <string name="ios_newly_downloaded_apps">Aplicações recém‑descarregadas</string>
+    <string name="ios_add_to_home_screen">Adicionar ao ecrã principal</string>
+    <string name="ios_app_library_only">Só na biblioteca de aplicações</string>
+    <string name="ios_notification_badges">Emblemas de notificações</string>
+    <string name="ios_show_in_app_library">Mostrar na biblioteca de aplicações</string>
+    <string name="ios_home_section">Ecrã principal</string>
+    <string name="ios_large_app_icons">Usar ícones das aplicações grandes</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Mostrar aplicações recentes e sugeridas na Dock</string>
+    <string name="ios_dock_library">Mostrar biblioteca de aplicações na Dock</string>
+    <string name="ios_search_section">Pesquisar</string>
+    <string name="ios_show_on_home_screen">Mostrar no ecrã principal</string>
+    <string name="ios_app_library">Biblioteca de aplicações</string>
+    <string name="ios_app_library_suggestions">Sugestões</string>
+    <string name="ios_app_library_recently_added">Adições recentes</string>
+    <string name="ios_app_library_other">Outro</string>
+    <string name="home_switch_personal_assistant">Ecrã -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Nenhum</string>
 </resources>

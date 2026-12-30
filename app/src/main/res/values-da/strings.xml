@@ -289,4 +289,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">Fjern %1$s</string>
     <string name="setting_off">Slukket</string>
+    <string name="about">Om</string>
+    <string name="appearance_style">Udseende</string>
+    <string name="ios_home_settings_title">Hjemmeskærm &amp; appbibliotek</string>
+    <string name="ios_newly_downloaded_apps">Apps, der er hentet for nylig</string>
+    <string name="ios_add_to_home_screen">Føj til hjemmeskærm</string>
+    <string name="ios_app_library_only">Kun appbibliotek</string>
+    <string name="ios_notification_badges">Notifikationsetiketter</string>
+    <string name="ios_show_in_app_library">Vis i appbibliotek</string>
+    <string name="ios_home_section">Hjemmeskærm</string>
+    <string name="ios_large_app_icons">Brug store appsymboler</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">Vis foreslåede og seneste apps i Dock</string>
+    <string name="ios_dock_library">Vis appbibliotek i Dock</string>
+    <string name="ios_search_section">Søg</string>
+    <string name="ios_show_on_home_screen">Vis på hjemmeskærm</string>
+    <string name="ios_app_library">Appbibliotek</string>
+    <string name="ios_app_library_suggestions">Forslag</string>
+    <string name="ios_app_library_recently_added">Senest tilføjet</string>
+    <string name="ios_app_library_other">Andet</string>
+    <string name="home_switch_personal_assistant">-1 skærm</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">Ingen</string>
 </resources>

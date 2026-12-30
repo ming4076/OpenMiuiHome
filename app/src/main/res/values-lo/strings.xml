@@ -295,4 +295,26 @@
     <string name="grid_dimensions">%1$d×%2$d</string>
     <string name="stack_remove_member">ລຶບ %1$s ອອກ</string>
     <string name="setting_off">​ປິດ</string>
+    <string name="about">ກ່ຽວກັບ</string>
+    <string name="appearance_style">ຮູບແບບການສະແດງຜົນ</string>
+    <string name="ios_home_settings_title">ໜ້າຈໍຫຼັກ ແລະ ຄັງແອັບ</string>
+    <string name="ios_newly_downloaded_apps">ແອັບທີ່ຫາກໍດາວໂຫຼດ</string>
+    <string name="ios_add_to_home_screen">ເພີ່ມໃສ່ໜ້າຈໍຫຼັກ</string>
+    <string name="ios_app_library_only">ສະເພາະໃນຄັງແອັບ</string>
+    <string name="ios_notification_badges">ປ້າຍແຈ້ງເຕືອນ</string>
+    <string name="ios_show_in_app_library">ສະແດງໃນຄັງແອັບ</string>
+    <string name="ios_home_section">@string/home</string>
+    <string name="ios_large_app_icons">ໃຊ້ໄອຄອນແອັບຂະໜາດໃຫຍ່</string>
+    <string name="ios_dock_section">Dock</string>
+    <string name="ios_dock_suggestions">ສະແດງແອັບທີ່ແນະນຳ ແລະ ແອັບທີ່ໃຊ້ຫຼ້າສຸດໃນ Dock</string>
+    <string name="ios_dock_library">ສະແດງຄັງແອັບໃນ Dock</string>
+    <string name="ios_search_section">@string/search</string>
+    <string name="ios_show_on_home_screen">ສະແດງໃນໜ້າຈໍຫຼັກ</string>
+    <string name="ios_app_library">ຄັງແອັບ</string>
+    <string name="ios_app_library_suggestions">ຄຳແນະນຳ</string>
+    <string name="ios_app_library_recently_added">ເພີ່ມຫຼ້າສຸດ</string>
+    <string name="ios_app_library_other">ອື່ນໆ</string>
+    <string name="home_switch_personal_assistant">ໜ້າຈໍ -1</string>
+    <string name="personal_assistant_google">Google Discover</string>
+    <string name="personal_assistant_none">​ບໍ່​ມີ​</string>
 </resources>

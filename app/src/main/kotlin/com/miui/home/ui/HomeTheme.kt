@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -35,7 +36,13 @@ import kotlin.math.roundToInt
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import com.kyant.capsule.ContinuousCapsule
+import com.kyant.capsule.ContinuousRoundedRectangle
 import com.miui.home.home
+import com.miui.home.launcher.SecondaryDisplayLauncher
+import com.miui.home.theme.ios.IosGlassChrome
+import com.miui.home.theme.ios.IosWallpaperBackdropHost
+import com.miui.home.theme.ios.LocalIosAppearance
 import com.miui.home.widget.WidgetMaterial
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -45,10 +52,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.kyant.shapes.RoundedRectangle
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.blur.Backdrop
@@ -111,40 +120,55 @@ fun HomeTheme(wallpaper: Boolean = true, content: @Composable () -> Unit) {
             LocalDrawerBarInk provides drawerInk,
         ) {
             if (wallpaper) {
+                val homeState by context.home.state.collectAsStateWithLifecycle()
+                val iosActive = homeState?.iosHome == true && context !is SecondaryDisplayLauncher
                 val material by context.home.widgetMaterials.material.collectAsStateWithLifecycle()
                 val wallpaperImage = wallpaperSample(fullSize = true)
                 val image = wallpaperImage?.bitmap
-                val sampled = if (image == null) null else rememberLayerBackdrop { drawWallpaper(image) }
-                val panel = rememberLayerBackdrop { if (image != null) drawWallpaper(image) }
+                // In iOS mode, IosWallpaperBackdropHost owns the single static wallpaper layer
+                // (`SharedStaticMipPyramid`), eliminating 3x full-screen wallpaper overdraw and
+                // avoiding miuix's full-screen `panel` double-recording of all Glasmio glass layers.
+                val sampled = if (image == null || iosActive) null else rememberLayerBackdrop { drawWallpaper(image) }
+                val panel = if (iosActive) null else rememberLayerBackdrop { if (image != null) drawWallpaper(image) }
                 CompositionLocalProvider(LocalPanelBackdrop provides panel, LocalGlassBackdrop provides sampled,
-                    LocalWorkspaceMaterial provides material) {
+                    LocalWorkspaceMaterial provides material, LocalIosAppearance provides iosActive) {
                     Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0, 0, 0, 0)) {
-                        if (sampled != null && image != null) {
-                            Spacer(Modifier.fillMaxSize().layerBackdrop(sampled))
-                        }
-                        if (image != null && contrast?.blurred != true) {
-                            // A static MIUI image can be newer than the system wallpaper surface.
-                            // Keep the same image through the compositor handoff.
-                            val motion = context.home.transitions.motion
-                            val wallpaperMotion = context.home.wallpaperMotion
-                            val overview = context.home.overviewMotion
-                            val cover by remember(motion, wallpaperMotion, overview, wallpaperImage.staticHome) {
-                                derivedStateOf {
-                                    (wallpaperImage.staticHome && !wallpaperMotion.scrolling) ||
-                                        motion.animating || overview.inline || overview.homePull > 0f || wallpaperMotion.needsCover
-                                }
+                        if (iosActive) {
+                            IosWallpaperBackdropHost(
+                                wallpaperImage = image,
+                                isDark = dark,
+                                wallpaperScale = { context.home.wallpaperMotion.scale },
+                            ) {
+                                content()
                             }
-                            val coverage by animateFloatAsState(if (cover) 1f else 0f,
-                                if (cover) snap() else tween(100, 70))
-                            Spacer(Modifier.fillMaxSize().graphicsLayer {
-                                // Blur can consume the first frame before the animation
-                                // coroutine starts. Its wallpaper must already be opaque.
-                                alpha = if (cover) 1f else coverage
-                                scaleX = if (alpha > 0f) wallpaperMotion.scale else 1f
-                                scaleY = scaleX
-                            }.drawBehind { drawWallpaper(image) })
+                        } else {
+                            if (sampled != null && image != null) {
+                                Spacer(Modifier.fillMaxSize().layerBackdrop(sampled))
+                            }
+                            if (image != null && contrast?.blurred != true) {
+                                // A static MIUI image can be newer than the system wallpaper surface.
+                                // Keep the same image through the compositor handoff.
+                                val motion = context.home.transitions.motion
+                                val wallpaperMotion = context.home.wallpaperMotion
+                                val overview = context.home.overviewMotion
+                                val cover by remember(motion, wallpaperMotion, overview, wallpaperImage.staticHome) {
+                                    derivedStateOf {
+                                        (wallpaperImage.staticHome && !wallpaperMotion.scrolling) ||
+                                            motion.animating || overview.inline || overview.homePull > 0f || wallpaperMotion.needsCover
+                                    }
+                                }
+                                val coverage by animateFloatAsState(if (cover) 1f else 0f,
+                                    if (cover) snap() else tween(100, 70))
+                                Spacer(Modifier.fillMaxSize().graphicsLayer {
+                                    // Blur can consume the first frame before the animation
+                                    // coroutine starts. Its wallpaper must already be opaque.
+                                    alpha = if (cover) 1f else coverage
+                                    scaleX = if (alpha > 0f) wallpaperMotion.scale else 1f
+                                    scaleY = scaleX
+                                }.drawBehind { drawWallpaper(image) })
+                            }
+                            Box(Modifier.fillMaxSize().layerBackdrop(requireNotNull(panel))) { content() }
                         }
-                        Box(Modifier.fillMaxSize().layerBackdrop(panel)) { content() }
                     }
                 }
             } else content()
@@ -163,6 +187,29 @@ internal fun ComponentActivity.enableWallpaperEdges() {
     window.navigationBarColor = android.graphics.Color.TRANSPARENT
     window.isStatusBarContrastEnforced = false
     window.isNavigationBarContrastEnforced = false
+}
+
+@Composable
+internal fun ComponentActivity.SuppressStatusBarIcons() {
+    LifecycleStartEffect(Unit) {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        val status = WindowInsetsCompat.Type.statusBars()
+        val manager = getSystemService("statusbar")
+        // During a transient launch the foreground app still controls window insets.
+        val disable = runCatching {
+            val type = requireNotNull(manager).javaClass
+            val flags = listOf("DISABLE_CLOCK", "DISABLE_SYSTEM_INFO", "DISABLE_NOTIFICATION_ICONS")
+                .fold(0) { mask, name -> mask or type.getField(name).getInt(null) }
+            type.getMethod("disable", Integer.TYPE).also { it.invoke(manager, flags) }
+        }.getOrNull()
+        if (disable == null) bars.hide(status)
+        onStopOrDispose {
+            if (disable == null) bars.show(status)
+            else {
+                runCatching { disable.invoke(manager, 0) }.onFailure { bars.show(status) }
+            }
+        }
+    }
 }
 
 @Composable
@@ -266,6 +313,18 @@ internal fun WorkspaceGlass(
     compactFolder: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if (LocalIosAppearance.current) {
+        val iosShape = remember(shape, radius) {
+            if (shape == ContinuousCapsule) shape else ContinuousRoundedRectangle(radius)
+        }
+        IosGlassChrome(
+            modifier = modifier,
+            shape = iosShape,
+            contentAlignment = Alignment.TopStart,
+            content = content,
+        )
+        return
+    }
     val material = LocalWorkspaceMaterial.current
     if (!material.enabled) {
         val tint = when (classic) {
@@ -345,11 +404,16 @@ fun Glass(
     }
 }
 
-private val effects = android.util.LruCache<Int, androidx.compose.ui.graphics.RenderEffect>(48)
+private val effects = android.util.LruCache<Int, androidx.compose.ui.graphics.RenderEffect>(192)
 
-private fun blurEffect(radius: Int) = effects[radius] ?:
-    RenderEffect.createBlurEffect(radius.toFloat(), radius.toFloat(), Shader.TileMode.CLAMP)
-        .asComposeRenderEffect().also { effects.put(radius, it) }
+internal fun blurEffect(radius: Int) = blurEffect(radius.toFloat())
+
+internal fun blurEffect(radius: Float): androidx.compose.ui.graphics.RenderEffect {
+    // Keep sub-pixel steps on downsampled scenes. A whole texel can cover four screen pixels.
+    val key = (radius * 8f).roundToInt().coerceAtLeast(1)
+    return effects[key] ?: RenderEffect.createBlurEffect(key / 8f, key / 8f, Shader.TileMode.CLAMP)
+        .asComposeRenderEffect().also { effects.put(key, it) }
+}
 
 internal fun androidx.compose.ui.graphics.GraphicsLayerScope.setHomeBlur(radiusDp: Float) {
     val radius = (radiusDp * density).roundToInt()

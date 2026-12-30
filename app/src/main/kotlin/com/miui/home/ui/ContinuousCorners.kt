@@ -36,12 +36,25 @@ import com.miui.home.home
 import com.miui.home.launcher.Launcher
 import com.miui.home.model.Item
 import com.miui.home.model.ItemType
+import com.miui.home.theme.ios.IOS_ICON_CORNER_RATIO
+import com.miui.home.theme.ios.IOS_WIDGET_CORNER_RATIO
+import com.miui.home.theme.ios.LocalIosAppearance
+import com.miui.home.theme.ios.LocalIosPadWidgetRadius
 
 private val pixels = Density(1f)
 
 /** Use the configured grid's dp unit even when display zoom is overridden. */
 @Composable
 internal fun workspaceRadius(item: Item, width: Dp, height: Dp): Dp {
+    if (LocalIosAppearance.current) {
+        val side = minOf(width, height)
+        return when {
+            item.type == ItemType.FOLDER -> side * IOS_ICON_CORNER_RATIO
+            item.isFolder && minOf(item.spanX, item.spanY) == 1 -> side * 0.30f
+            item.isWidget -> minOf(side * .5f, LocalIosPadWidgetRadius.current ?: (side * IOS_WIDGET_CORNER_RATIO))
+            else -> side * IOS_WIDGET_CORNER_RATIO
+        }
+    }
     val large = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val unfolded = large && (LocalContext.current as? Launcher)?.assistant?.overlap == true
     val grid = LocalContext.current.home.state.value?.workspace?.grid

@@ -77,4 +77,4 @@ git config --local commit.template .gitmessage
 
 复用现有测试，重点覆盖会退化的行为。报告实际运行的变体、设备类型、结果和未覆盖的场景。分享日志与录屏前移除账号、通知、设备标识和私人内容。原厂 APK、反编译产物、个人数据库与签名材料保留在仓库外。
 
-代码边界和 Glasmio 接入示例见 [AGENTS.md](AGENTS.md)。构建与签名配置见 [README](README.md)。
+代码边界与第三方主题接入范例（以已落地的 Glasmio iOS 外观为例）见 [AGENTS.md](AGENTS.md) 和 [docs/ios-theme.md](docs/ios-theme.md)。构建方式见 [README](README.md)。
