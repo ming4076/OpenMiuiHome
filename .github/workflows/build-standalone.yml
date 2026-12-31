@@ -14,6 +14,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check out latest Glasmio source
+        uses: actions/checkout@v7
+        with:
+          repository: NEORUAA/Glasmio
+          path: .glasmio-ci
+          persist-credentials: false
+
+      - name: Place Glasmio beside the app checkout
+        run: |
+          mv "$GITHUB_WORKSPACE/.glasmio-ci" \
+             "$GITHUB_WORKSPACE/../Glasmio"
 
       - name: Setup JDK 21
         uses: actions/setup-java@v6
@@ -29,8 +43,11 @@ jobs:
 
       - name: Install Android SDK
         run: |
-          sdkmanager "platforms;android-37.2" \
-                     "build-tools;37.0.0"
+          sdkmanager "platforms;android-37.1" \
+                     "platforms;android-37.2" \
+                     "build-tools;37.0.0" \
+                     "ndk;27.1.12297006" \
+                     "cmake;3.22.1"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -40,7 +57,8 @@ jobs:
 
       - name: Build Standalone Debug APK
         run: |
-          ./gradlew :app:assembleStandaloneDebug \
+          ./gradlew -Pglasmio.source=true \
+            :app:assembleStandaloneDebug \
             --stacktrace
 
       - name: Upload Standalone APK
