@@ -25,6 +25,7 @@ import android.view.Choreographer
 import android.view.KeyEvent
 import com.miui.home.HomeHaptics
 import android.view.SurfaceControl
+import android.view.View
 import android.view.animation.LinearInterpolator
 import com.miui.home.BuildConfig
 import com.miui.home.home
@@ -296,6 +297,7 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
         private var preCapturedTaskId = -1
         @Volatile private var preCapturedBitmap: android.graphics.Bitmap? = null
         private var rotatingIcon: IconSurface? = null
+        private val pendingIcons = mutableListOf<IconSurface>()
         private var parked = false
         private val animating get() = finishAnimation != null || flight?.running == true || genie?.running == true
         private var fromTask = false
@@ -610,8 +612,9 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
             // Freeze now. Waiting until the UI draw to stop SF would advance
             // the old window past the frame handed to the workspace.
             if (flight != null) tx.apply()
-            releaseFlight(tx)
-            leash?.takeIf { it.isValid }?.let { tx.setVisibility(it, false) }
+            val detached = detachFlight(tx)
+            val closingLeash = leash
+            closingLeash?.takeIf { it.isValid }?.let { tx.setVisibility(it, false) }
             val homeFrame = rotation?.toHome(frame) ?: frame
             val local = if (compositor) homeFrame.pose else anchor?.translated(homeFrame.pose, inverse = true) ?: homeFrame.pose
             app.transitions.motion.finishIcon(motionKey, homeFrame.copy(pose = local), rotation?.toHome(target) ?: target,
@@ -620,30 +623,58 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
             motionKey = Any()
             parked = true
             if (app.transitions.returning === this) app.transitions.returning = null
-            applyOnDraw(tx, ready)
+            applyOnDraw(tx, detached, closingLeash, ready)
             // A rejected launch still needs to finish the original return.
             main.postDelayed(timeout, 1100)
             return true
         }
 
-        private fun applyOnDraw(tx: SurfaceControl.Transaction, ready: (() -> Unit)? = null) {
-            if (ready != null) {
-                var pending: (() -> Unit)? = ready
-                val submit = Runnable {
-                    val start = pending
-                    pending = null
+        private fun applyOnDraw(
+            tx: SurfaceControl.Transaction,
+            detached: List<IconSurface> = emptyList(),
+            hiddenLeash: SurfaceControl? = null,
+            ready: (() -> Unit)? = null,
+        ) {
+            if (detached.isNotEmpty()) pendingIcons.addAll(detached)
+            if (ready != null || detached.isNotEmpty()) {
+                var pendingReady: (() -> Unit)? = ready
+                var pendingDetached = detached
+                val fallback = Runnable {
+                    val icons = pendingDetached
+                    pendingDetached = emptyList()
+                    if (icons.isNotEmpty()) {
+                        pendingIcons.removeAll(icons.toSet())
+                        // Force-detach on SurfaceFlinger if ViewRootImpl never submitted a draw frame.
+                        SurfaceControl.Transaction().use { cleanup ->
+                            icons.forEach { it.release(cleanup) }
+                            hiddenLeash?.takeIf { it.isValid && (it !== leash || parked) }
+                                ?.let { cleanup.setVisibility(it, false) }
+                            cleanup.apply()
+                        }
+                    }
+                    val start = pendingReady
+                    pendingReady = null
                     start?.invoke()
                 }
                 tx.addTransactionCommittedListener(service.mainExecutor) {
-                    main.removeCallbacks(submit)
-                    submit.run()
+                    main.removeCallbacks(fallback)
+                    val icons = pendingDetached
+                    pendingDetached = emptyList()
+                    if (icons.isNotEmpty()) {
+                        pendingIcons.removeAll(icons.toSet())
+                        icons.forEach(IconSurface::close)
+                    }
+                    val start = pendingReady
+                    pendingReady = null
+                    start?.invoke()
                 }
                 // A hidden or stopped view may never submit its next buffer.
-                main.postDelayed(submit, 48L)
+                main.postDelayed(fallback, 48L)
             }
             tx.use {
                 val view = app.launcherWindow?.get()?.decorView
-                if (view?.rootSurfaceControl?.applyTransactionOnDraw(tx) == true) view.invalidate()
+                val root = view?.takeIf { it.isAttachedToWindow && it.windowVisibility == View.VISIBLE }?.rootSurfaceControl
+                if (root?.applyTransactionOnDraw(tx) == true) view.invalidate()
                 else tx.apply()
             }
         }
@@ -653,10 +684,10 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
             if (syncWithWorkspace && statusTarget != null) return
             val tx = SurfaceControl.Transaction()
             stopAnimator(tx)
-            releaseFlight(tx)
-            leash?.takeIf { it.isValid }?.let { tx.setVisibility(it, false) }
             if (app.transitions.returning === this) app.transitions.returning = null
             if (!syncWithWorkspace) {
+                releaseFlight(tx)
+                leash?.takeIf { it.isValid }?.let { tx.setVisibility(it, false) }
                 app.transitions.motion.clear(motionKey)
                 tx.use { it.apply() }
                 complete(Destination.HOME)
@@ -665,12 +696,15 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
 
             // Retire both leashes on the first frame drawn by the workspace. A new
             // launch can merge into this controller before that frame commits.
+            val detached = detachFlight(tx)
+            val closingLeash = leash
+            closingLeash?.takeIf { it.isValid }?.let { tx.setVisibility(it, false) }
             app.transitions.motion.finishReturn(motionKey)
             RecentsNavigation.update(runner, RecentsNavigation.IDLE)
             parked = true
             motionKey = Any()
             val key = motionKey
-            applyOnDraw(tx) {
+            applyOnDraw(tx, detached, closingLeash) {
                 if (parked && motionKey === key && destination == Destination.HOME) complete(Destination.HOME)
             }
         }
@@ -1344,14 +1378,42 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
             }
         }
 
-        private fun releaseFlight(tx: SurfaceControl.Transaction? = transaction) {
-            if (tx == null) return
-            rotatingIcon?.release(tx)
+        private fun detachFlight(tx: SurfaceControl.Transaction): List<IconSurface> = buildList {
+            rotatingIcon?.let {
+                it.detach(tx)
+                add(it)
+            }
             rotatingIcon = null
             genie?.release(tx)
             genie = null
+            flight?.detach(tx)?.let(::add)
+            flight = null
+        }
+
+        private fun releaseFlight(tx: SurfaceControl.Transaction? = transaction) {
+            rotatingIcon?.release(tx)
+            rotatingIcon = null
+            genie?.let { mesh ->
+                if (tx != null) mesh.release(tx)
+                else SurfaceControl.Transaction().use { mesh.release(it); it.apply() }
+            }
+            genie = null
             flight?.release(tx)
             flight = null
+        }
+
+        private fun flushPendingIcons(tx: SurfaceControl.Transaction? = null) {
+            if (pendingIcons.isEmpty()) return
+            val icons = pendingIcons.toList()
+            pendingIcons.clear()
+            if (tx != null) {
+                icons.forEach { it.release(tx) }
+            } else {
+                SurfaceControl.Transaction().use { cleanup ->
+                    icons.forEach { it.release(cleanup) }
+                    cleanup.apply()
+                }
+            }
         }
 
         private fun complete(goal: Destination) {
@@ -1497,11 +1559,16 @@ class SwipeUpTransition(private val service: Service, private val showOverview: 
             }
             clearDock()
             stopAnimator()
-            transaction?.let { tx ->
-                releaseFlight()
+            val tx = transaction
+            if (tx != null) {
+                releaseFlight(tx)
+                flushPendingIcons(tx)
                 divider.finish(tx)
                 tx.apply()
                 tx.close()
+            } else {
+                releaseFlight(null)
+                flushPendingIcons(null)
             }
             transaction = null
             targets.forEach(AnimationTarget::release)

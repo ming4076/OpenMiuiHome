@@ -189,6 +189,7 @@ internal class SurfaceAnimation private constructor(
         onFrame = frame
         onEnd = complete
         val parameters = surfaceParameters(initial, target, width, opening, speed, height, ios, relativeY)
+        place(transaction, initial.pose)
         transaction.setVisibility(window, true).setVisibility(icon, true).setAlpha(icon, 1f)
         api.start.invoke(transaction, window, parameters, APP, callback, main, progress, animationId)
         api.start.invoke(transaction, icon, parameters, ICON, null, main, progress, animationId)
@@ -262,20 +263,43 @@ internal class SurfaceAnimation private constructor(
         val visible = pose.alpha < .4f
         tx.setVisibility(icon, visible)
         if (!visible) return
-        val scale = maxOf(pose.width / width, pose.height / height)
-        val left = ((width - pose.width / scale) * .5f).roundToInt()
-        val top = ((height - pose.height / scale) * .5f).roundToInt()
-        crop.set(left, top, width - left, height - top)
+        place(tx, pose)
+    }
+
+    private fun place(tx: SurfaceControl.Transaction, pose: WindowPose) {
+        val scale = maxOf(pose.width / width, pose.height / height).coerceAtLeast(.01f)
+        val left = ((width - pose.width / scale) * .5f).roundToInt().coerceIn(0, (width - 1).coerceAtLeast(0))
+        val top = ((height - pose.height / scale) * .5f).roundToInt().coerceIn(0, (height - 1).coerceAtLeast(0))
+        val right = (width - left).coerceAtLeast(left + 1).coerceAtMost(width)
+        val bottom = (height - top).coerceAtLeast(top + 1).coerceAtMost(height)
+        crop.set(left, top, right, bottom)
         tx.setScale(icon, scale, scale).setCrop(icon, crop).setAlpha(icon, 1f)
             .setPosition(icon, pose.x - width * scale / 2f, pose.y - height * scale / 2f)
         corners.apply(tx, icon, pose, scale)
     }
 
-    fun release(tx: SurfaceControl.Transaction) {
-        if (released) return
+    /** Queue stop and detachment in [tx], keeping the native handle alive until commit or fallback. */
+    fun detach(tx: SurfaceControl.Transaction): IconSurface? {
+        if (released) return null
         released = true
         stop(tx)
-        layer.release(tx)
+        layer.detach(tx)
+        return layer
+    }
+
+    fun release(tx: SurfaceControl.Transaction?) {
+        if (released) return
+        released = true
+        if (tx != null) {
+            stop(tx)
+            layer.release(tx)
+        } else {
+            SurfaceControl.Transaction().use {
+                stop(it)
+                layer.release(it)
+                it.apply()
+            }
+        }
     }
 
     companion object {
@@ -318,9 +342,26 @@ internal class IconSurface private constructor(val icon: SurfaceControl, val wid
         geometry.place(tx, icon, local.copy(alpha = 1f), centered = true)
     }
 
+    fun detach(tx: SurfaceControl.Transaction) {
+        if (icon.isValid) tx.setVisibility(icon, false).setAlpha(icon, 0f).reparent(icon, null)
+    }
+
+    fun close() {
+        if (icon.isValid) icon.release()
+    }
+
     fun release(tx: SurfaceControl.Transaction?) {
-        if (icon.isValid) tx?.setVisibility(icon, false)?.reparent(icon, null)
-        icon.release()
+        if (icon.isValid) {
+            if (tx != null) {
+                detach(tx)
+            } else {
+                SurfaceControl.Transaction().use {
+                    detach(it)
+                    it.apply()
+                }
+            }
+        }
+        close()
     }
 
     companion object {
@@ -352,7 +393,8 @@ internal class IconSurface private constructor(val icon: SurfaceControl, val wid
                         .setBufferSize(width, height).setFormat(PixelFormat.RGBA_8888)
                         .setHidden(true).setParent(parent).build()
                     layer = icon
-                    transaction.setBuffer(icon, it).setLayer(icon, Int.MAX_VALUE)
+                    transaction.setBuffer(icon, it).setCrop(icon, Rect(0, 0, width, height))
+                        .setLayer(icon, Int.MAX_VALUE)
                     IconSurface(icon, width, height)
                 }
             }.onFailure {

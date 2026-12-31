@@ -123,6 +123,7 @@ class HomeApplication : Application() {
     val visible = MutableStateFlow(false)
     var resumed = false
     internal var gestureLesson: ((android.view.MotionEvent) -> Boolean)? = null
+    @Volatile internal var intentBallReady: ((String) -> android.os.Bundle?)? = null
     val desktopFocused get() = (resumed || transitions.returning != null) && !transitions.launching
     val overview = MutableStateFlow(false)
     internal val overviewMotion = OverviewMotion(this)
